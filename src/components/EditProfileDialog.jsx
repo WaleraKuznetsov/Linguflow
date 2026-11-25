@@ -4,24 +4,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/context/LanguageContext';
 
 const AVATAR_STYLES = [
-  { id: 'initials', label: 'Инициалы' },
-  { id: 'avataaars', label: 'Аватар' },
-  { id: 'bottts', label: 'Робот' },
-  { id: 'fun-emoji', label: 'Эмодзи' },
-  { id: 'lorelei', label: 'Лорелея' },
-  { id: 'pixel-art', label: 'Пиксель' },
-  { id: 'thumbs', label: 'Палец' },
-  { id: 'big-smile', label: 'Улыбка' }
+  { id: 'initials', labelKey: 'profile.avatarInitials' },
+  { id: 'avataaars', labelKey: 'profile.avatarAvatar' },
+  { id: 'bottts', labelKey: 'profile.avatarRobot' },
+  { id: 'fun-emoji', labelKey: 'profile.avatarEmoji' },
+  { id: 'lorelei', labelKey: 'profile.avatarLorelei' },
+  { id: 'pixel-art', labelKey: 'profile.avatarPixel' },
+  { id: 'thumbs', labelKey: 'profile.avatarThumb' },
+  { id: 'big-smile', labelKey: 'profile.avatarSmile' }
 ];
 
 const getAvatarUrl = (seed, style) =>
   `https://api.dicebear.com/7.x/${style}/svg?seed=${encodeURIComponent(seed || 'default')}`;
 
 const EditProfileDialog = ({ open, onOpenChange, profile, email, onSave }) => {
+  const { t } = useLanguage();
   const [username, setUsername] = useState(profile?.username || '');
   const [avatarStyle, setAvatarStyle] = useState(profile?.avatar_style || 'initials');
+
 
   const handleSave = () => {
     onSave({ username: username.trim(), avatar_style: avatarStyle });
@@ -32,22 +35,22 @@ const EditProfileDialog = ({ open, onOpenChange, profile, email, onSave }) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-black tracking-tight">Редактировать профиль</DialogTitle>
-          <DialogDescription>Измените имя и аватар</DialogDescription>
+          <DialogTitle className="text-2xl font-black tracking-tight">{t('profile.editTitle')}</DialogTitle>
+          <DialogDescription>{t('profile.editDesc')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-6 py-4">
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-foreground">Имя</label>
+            <label className="text-sm font-semibold text-foreground">{t('profile.nameLabel')}</label>
             <Input
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="h-12 rounded-xl"
-              placeholder="Ваше имя"
+              placeholder={t('auth.namePlaceholder')}
             />
           </div>
 
           <div className="space-y-3">
-            <label className="text-sm font-semibold text-foreground">Стиль аватара</label>
+            <label className="text-sm font-semibold text-foreground">{t('profile.avatarLabel')}</label>
             <div className="grid grid-cols-4 gap-3">
               {AVATAR_STYLES.map(style => (
                 <button
@@ -64,11 +67,11 @@ const EditProfileDialog = ({ open, onOpenChange, profile, email, onSave }) => {
                   <Avatar className="w-12 h-12">
                     <AvatarImage src={getAvatarUrl(email, style.id)} />
                     <AvatarFallback className="text-xs">
-                      {style.label[0]}
+                      {t(style.labelKey)[0]}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-[10px] font-bold text-muted-foreground leading-tight">
-                    {style.label}
+                    {t(style.labelKey)}
                   </span>
                 </button>
               ))}
@@ -81,13 +84,13 @@ const EditProfileDialog = ({ open, onOpenChange, profile, email, onSave }) => {
             variant="outline"
             className="h-12 rounded-xl font-bold"
           >
-            Отмена
+            {t('common.cancel')}
           </Button>
           <Button
             onClick={handleSave}
             className="h-12 px-8 rounded-xl font-bold bg-primary-gradient text-primary-foreground"
           >
-            Сохранить
+            {t('common.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

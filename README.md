@@ -1,16 +1,196 @@
-# React + Vite
+# LinguFlow
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Веб-приложение для игровой адаптации китайских студентов IT-направления к русской профессиональной терминологии на основе словарей преподавателя.
 
-Currently, two official plugins are available:
+## Стек
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Frontend:** React 19, Vite 7, Tailwind CSS 4, shadcn/base-ui, Recharts
+- **Backend:** Node.js, Express 5, JWT, bcrypt
+- **Database:** PostgreSQL 16 (локально, без облачного Supabase)
+- **Автозаполнение:** `russian-nouns-js` (падежи и род), `pinyin-pro` (пиньинь), встроенные русско-китайский IT-глоссарий, англо-глоссарий и словарь ударений
+- **Импорт/экспорт:** CSV (`csv-parse`) и Excel (`exceljs`)
+- **Аудио:** загрузка записей преподавателя + Web Speech API как fallback
 
-## React Compiler
+## Быстрый старт
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
 
-## Expanding the ESLint configuration
+# 1. Создать БД (если ещё нет)
+#    psql -U postgres -c "CREATE DATABASE linguflow;"
+#    или: docker compose up -d
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+# 2. Применить схему и загрузить демо-данные
+npm run db:reset
+
+# 3. Запустить API и фронтенд
+npm start        # = npm run dev:all
+```
+
+Отдельные команды:
+
+```bash
+npm start         # API + Vite одновременно
+npm run api       # только Express API на http://localhost:3001
+npm run dev       # только Vite на http://localhost:5173
+npm run db:migrate
+npm run db:seed
+npm run db:backup
+npm test
+```
+
+Проверка:
+
+```bash
+npm run check:env
+npm run lint
+npm test
+npm run build
+```
+
+`npm run check:env` проверяет версию Node.js, наличие `.env`, обязательные переменные,
+локальные глоссарии и подключение к PostgreSQL.
+
+## ИИ-агент и автоматический коммит
+
+В проекте используется opencode с моделью DeepSeek V4 Pro. Правила работы агента
+описаны в [`AGENTS.md`](AGENTS.md), а команда `/commit` автоматизирует подготовку
+коммита. Подробный отчёт с установкой, тестами и скриншотами —
+[`docs/ai-agent/REPORT.md`](docs/ai-agent/REPORT.md).
+
+## Переменные окружения
+
+Файл `.env`:
+
+```env
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/linguflow
+PORT=3001
+JWT_SECRET=linguflow-local-dev-secret
+TEACHER_INVITE_CODE=LINGUFLOW-TEACHER
+VITE_API_URL=/api
+```
+
+## Демо-доступы
+
+| Роль | Email | Пароль |
+|---|---|---|
+| Студент | `student@linguflow.local` | `student123` |
+| Преподаватель | `teacher@linguflow.local` | `teacher123` |
+
+Код регистрации преподавателя: `LINGUFLOW-TEACHER`.
+Демо-группа студента: код `DEMO01`, задание «Спринт: основы IT».
+
+## Что внутри
+
+### 10 мини-игр (основной режим)
+
+1. **Падежный коммит** — выбор падежной формы в IT-предложении.
+2. **Тон vs Ударение** — выбор правильного ударения, аудио.
+3. **Иероглиф-ассоциация** — русский термин ↔ 汉字, в обе стороны.
+4. **Вид глагола: результат или процесс** — совершенный вид (результат, 了) или несовершенный (процесс, 着).
+5. **Орфо-ловушка** — выбор правильного написания среди ловушек `[р]/[л]`, `[ы]/[и]`, мягкий знак.
+6. **Сборщик предложений** — порядок слов в русском IT-предложении.
+7. **Счётный код** — формы после числительных: 1 баг / 2 бага / 5 багов.
+8. **Слушай и выбери** — аудирование: звук → слово.
+9. **Минимальные пары** — `баг/бак`, `мыл/мил`, слуховое различение.
+10. **Найди ошибку** — выбрать грамматически правильное IT-предложение.
+
+Все игры генерируются из структурированного словаря. Если для игры не хватает данных (например, нет иероглифа или видовой пары), вопрос не создаётся, а кнопка игры блокируется.
+
+### Адаптивность и диагностика
+
+- **Диагностика** из 12 вопросов по всем темам при первом входе.
+- Каждый ответ сохраняется в `game_answers` с категорией ошибки.
+- Слабые термины и категории чаще появляются в следующих играх.
+- Термины, у которых подошёл срок повторения по SRS, получают приоритет в играх.
+- XP, уровни, серия дней и ежедневная цель «2 игры».
+
+### Карточки (дополнительный режим)
+
+Интервальное повторение (SRS, SM-2) сохранено как отдельный раздел. Карточки показывают русский термин с ударением и китайский иероглиф с пиньинем.
+
+### Кабинет преподавателя
+
+- Создание и публикация словарей.
+- Добавление и редактирование терминов.
+- Кнопка «Автозаполнить»: иероглиф из глоссария, пиньинь, род, падежные формы, ударение, английский термин.
+- Импорт CSV/Excel с превью, проверкой дублей и ошибок.
+- Экспорт словаря в CSV и Excel.
+- **Группы и задания**: код присоединения, дедлайны, количество игр и выбор конкретных игр, прогресс каждого студента.
+- **Только свои словари**: преподаватель видит и удаляет только созданные им словари; студенты видят опубликованные словари и словари из заданий.
+- **Безопасное удаление**: подтверждение для словарей, терминов, групп, заданий и аудио + уведомления о результате.
+- **Тепловая карта ошибок**: точность по темам и самые сложные термины.
+- **Аудио**: загрузка произношения термина для игр.
+- **Очередь проверки**: статусы `published / needs_review / draft`.
+
+### Локализация
+
+Интерфейс переключается между русским и китайским (кнопка с иконкой языков в меню). Полностью переведён студенческий интерфейс: навигация, игры, подсказки, карточки, статистика, достижения, профиль, задания и «О проекте». Русские учебные предложения, словоформы и варианты ответов остаются русскими — переводится только интерфейс и пояснения. Подсказки к терминам показывают английский и китайский варианты (`hash · 哈希`), а падежи дублируются пояснением на двух языках.
+
+### IT-глоссарий
+
+`server/data/it-glossary.json` — локальный учебный словарь проекта из 186 терминов по темам «Основы IT», «Разработка и DevOps», «Процессы и безопасность». Для каждого термина хранятся китайский иероглиф, часть речи, род, ударение и видовые пары глаголов. `server/data/en-glossary.json` содержит 186 пар «русский → английский».
+
+Это не внешний переводчик и не официальный стандарт: слова подобраны вручную под IT-специальности. Если термина нет в глоссарии, автозаполнение использует морфологию, `pinyin-pro` и эвристику ударения, а термин получает статус `needs_review`. Количество терминов доступно через `GET /api/glossary/meta`, объяснение также есть в разделе «О проекте» и в редакторе термина.
+
+### Формат импорта
+
+Обязательна только колонка **«Русский термин»**. Остальные колонки опциональны и заполняются автоматически из локального глоссария, морфологии и словаря ударений:
+
+| Русский термин | English | Статус | Часть речи | Род | Китайский иероглиф | Пиньинь | Ударение | Вид | Пример | Теги |
+|---|---|---|---|---|---|---|---|---|---|---|
+| репозиторий | repository | published | noun | мужской | 仓库 | cāng kù | репозито́рий | | | git |
+| коммитить | to commit | published | verb | | 提交 | tí jiāo | комми́тить | несовершенный | | |
+
+Поддерживаются `.csv` (разделители `,`, `;`, tab) и `.xlsx`.
+
+## Структура проекта
+
+```
+server/
+  index.js              # Express-приложение
+  db/                   # схема, миграция, seed, reset, backup
+  routes/               # auth, decks, terms, import/export, progress, games, stats, groups
+  services/             # морфология, ударения, пиньинь, импорт/экспорт
+  data/                 # русско-китайский и англо-глоссарии
+  uploads/              # аудиофайлы преподавателя
+
+src/
+  games/                # 10 мини-игр, диагностика и общий игровой каркас
+  views/                # игры, задания, словари, карточки, статистика, профиль
+  views/teacher/        # группы, задания, редактор терминов, импорт, аналитика
+  context/              # авторизация, словари, язык, тосты, подтверждения
+  i18n/                 # переводы RU/ZH и достижения
+  i18n/                 # переводы RU/ZH
+  lib/api.js            # fetch-обёртка с JWT
+  lib/db.js             # прикладной слой данных
+  lib/games/            # генераторы вопросов и адаптивность
+
+tests/                  # node:test для генераторов, морфологии и автозаполнения
+docker-compose.yml      # PostgreSQL 16 для локального запуска
+```
+
+## API (кратко)
+
+```
+POST   /api/auth/register|login      GET /api/auth/me
+GET    /api/decks                    POST /api/decks
+GET    /api/decks/:id/terms          POST /api/decks/:id/terms
+PATCH  /api/terms/:id                DELETE /api/terms/:id
+POST   /api/terms/:id/audio          DELETE /api/terms/:id/audio
+POST   /api/terms/autofill
+POST   /api/decks/:id/import/preview
+POST   /api/decks/:id/import
+GET    /api/decks/:id/import/template?format=csv|xlsx
+GET    /api/decks/:id/export?format=csv|xlsx
+GET|POST /api/progress
+POST   /api/games/results            GET /api/games/results
+GET    /api/games/profile             GET /api/player/summary
+GET    /api/teacher/results          GET /api/teacher/heatmap
+GET|POST /api/groups                 POST /api/groups/join
+GET    /api/groups/:id               POST /api/groups/:id/assignments
+GET    /api/assignments
+GET    /api/glossary/meta
+GET    /api/stats?days=30            GET /api/achievements
+POST   /api/stats/time
+```

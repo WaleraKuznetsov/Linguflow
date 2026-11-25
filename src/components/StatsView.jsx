@@ -1,20 +1,12 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, Brain, Layers, RefreshCw, BookOpen } from 'lucide-react';
-import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { BarChart3, TrendingUp, Brain, Layers, RefreshCw, BookOpen, Gamepad2 } from 'lucide-react';
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { fetchStatistics, fetchProgressStats } from '@/lib/db';
-
-const COLORS = ['var(--color-primary)', 'var(--color-destructive)', 'var(--color-chart-3)', 'var(--color-chart-4)'];
-
-const PIE_DATA = [
-  { name: 'Хорошо', value: 0 },
-  { name: 'Легко', value: 0 },
-  { name: 'Снова', value: 0 },
-  { name: 'Трудно', value: 0 }
-];
+import { useLanguage } from '@/context/LanguageContext';
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
@@ -31,6 +23,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 const StatsView = ({ userId, decksCount, totalCards }) => {
+  const { t, lang } = useLanguage();
   const [stats, setStats] = useState([]);
   const [progressStats, setProgressStats] = useState({ total: 0, learned: 0, dueToday: 0, avgEase: 0 });
   const [loading, setLoading] = useState(true);
@@ -58,21 +51,30 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
 
   const totalLearned = stats.reduce((sum, s) => sum + s.cards_learned, 0);
   const totalReviewed = stats.reduce((sum, s) => sum + s.cards_reviewed, 0);
+  const totalGames = stats.reduce((sum, s) => sum + (s.games_played || 0), 0);
+  const totalPoints = stats.reduce((sum, s) => sum + (s.game_points || 0), 0);
   const streak = calculateStreak(stats);
+  const localizedStats = stats.map((item) => ({
+    ...item,
+    day: new Date(`${item.date}T00:00:00`).toLocaleDateString(
+      lang === 'zh' ? 'zh-CN' : 'ru-RU',
+      { weekday: 'short', day: 'numeric' },
+    ),
+  }));
 
   const summaryCards = [
-    { label: 'Колоды', value: decksCount, icon: Layers, color: 'text-primary' },
-    { label: 'Всего слов', value: totalCards, icon: BookOpen, color: 'text-primary' },
-    { label: 'Изучено', value: progressStats.learned, icon: TrendingUp, color: 'text-emerald-500 dark:text-emerald-400' },
-    { label: 'На повторении', value: progressStats.dueToday, icon: RefreshCw, color: 'text-amber-500 dark:text-amber-400' },
-    { label: 'Серия дней', value: streak, icon: Brain, color: 'text-primary' }
+    { label: t('stats.dictionaries'), value: decksCount, icon: Layers, color: 'text-primary' },
+    { label: t('stats.terms'), value: totalCards, icon: BookOpen, color: 'text-primary' },
+    { label: t('stats.learned'), value: progressStats.learned, icon: TrendingUp, color: 'text-emerald-500 dark:text-emerald-400' },
+    { label: t('stats.review'), value: progressStats.dueToday, icon: RefreshCw, color: 'text-amber-500 dark:text-amber-400' },
+    { label: t('stats.streak'), value: streak, icon: Brain, color: 'text-primary' }
   ];
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-8">
-        <h2 className="text-3xl font-black text-foreground tracking-tight">Статистика</h2>
-        <p className="text-muted-foreground font-medium mt-1">Ваш прогресс и активность</p>
+        <h2 className="text-3xl font-black text-foreground tracking-tight">{t('stats.title')}</h2>
+        <p className="text-muted-foreground font-medium mt-1">{t('stats.subtitle')}</p>
       </div>
 
       {/* Summary Cards */}
@@ -88,6 +90,22 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
         ))}
       </div>
 
+      {totalGames > 0 && (
+        <Card className="mb-6 border-primary/20 bg-primary/5 shadow-sm">
+          <CardContent className="py-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <div className="flex items-center gap-2">
+              <Gamepad2 size={20} className="text-primary" />
+              <span className="text-sm font-bold text-muted-foreground">{t('stats.gamesPeriod')}:</span>
+              <span className="text-lg font-black text-foreground">{totalGames}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-muted-foreground">{t('stats.points')}:</span>
+              <span className="text-lg font-black text-primary">{totalPoints}</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Period Selector */}
       <div className="flex gap-2 mb-6">
         {[7, 14, 30].map(days => (
@@ -98,7 +116,7 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
             size="sm"
             className="rounded-xl font-bold"
           >
-            {days} дней
+            {days} {t('stats.days')}
           </Button>
         ))}
       </div>
@@ -106,7 +124,7 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
       {loading ? (
         <Card className="py-16 text-center">
           <CardContent>
-            <p className="text-muted-foreground font-medium">Загрузка статистики...</p>
+            <p className="text-muted-foreground font-medium">{t('stats.loading')}</p>
           </CardContent>
         </Card>
       ) : (
@@ -114,13 +132,13 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
           {/* AreaChart — Изученные и повторённые карточки */}
           <Card className="mb-6 shadow-sm">
             <CardHeader className="pb-2">
-              <CardTitle className="text-lg font-black">Активность обучения</CardTitle>
-              <CardDescription>Изучено и повторено карточек за {period} дней</CardDescription>
+              <CardTitle className="text-lg font-black">{t('stats.activity')}</CardTitle>
+              <CardDescription>{t('stats.activityDesc')} · {t('stats.periodDesc', { days: period })}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="h-64 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={stats}>
+                  <AreaChart data={localizedStats}>
                     <defs>
                       <linearGradient id="learnedGradient" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.3} />
@@ -135,8 +153,8 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
                     <XAxis dataKey="day" tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} tickLine={false} axisLine={false} />
                     <YAxis tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} tickLine={false} axisLine={false} allowDecimals={false} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Area type="monotone" dataKey="cards_learned" name="Изучено" stroke="var(--color-primary)" fill="url(#learnedGradient)" strokeWidth={2} />
-                    <Area type="monotone" dataKey="cards_reviewed" name="Повторено" stroke="var(--color-chart-3)" fill="url(#reviewedGradient)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="cards_learned" name={t('stats.learnedLabel')} stroke="var(--color-primary)" fill="url(#learnedGradient)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="cards_reviewed" name={t('stats.reviewedLabel')} stroke="var(--color-chart-3)" fill="url(#reviewedGradient)" strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -146,19 +164,19 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
           {/* BarChart — По дням */}
           <Card className="mb-6 shadow-sm">
             <CardHeader className="pb-2">
-              <CardTitle className="text-lg font-black">Карточки по дням</CardTitle>
-              <CardDescription>Общее количество карточек за каждый день</CardDescription>
+              <CardTitle className="text-lg font-black">{t('stats.cardsByDay')}</CardTitle>
+              <CardDescription>{t('stats.cardsByDayDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="h-48 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={stats}>
+                  <BarChart data={localizedStats}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                     <XAxis dataKey="day" tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} tickLine={false} axisLine={false} />
                     <YAxis tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} tickLine={false} axisLine={false} allowDecimals={false} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="cards_learned" name="Изучено" fill="var(--color-primary)" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="cards_reviewed" name="Повторено" fill="var(--color-chart-3)" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="cards_learned" name={t('stats.learnedLabel')} fill="var(--color-primary)" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="cards_reviewed" name={t('stats.reviewedLabel')} fill="var(--color-chart-3)" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -169,8 +187,8 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="shadow-sm">
               <CardHeader className="pb-2">
-                <CardTitle className="text-lg font-black">Средний интервал</CardTitle>
-                <CardDescription>Насколько хорошо вы запоминаете</CardDescription>
+                <CardTitle className="text-lg font-black">{t('stats.avgInterval')}</CardTitle>
+                <CardDescription>{t('stats.avgIntervalDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center justify-center h-48">
@@ -179,9 +197,9 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
                       {progressStats.avgEase > 0 ? progressStats.avgEase.toFixed(1) : '—'}
                     </div>
                     <p className="text-sm text-muted-foreground font-medium">
-                      {progressStats.avgEase >= 2.5 ? 'Отличное запоминание!' :
-                       progressStats.avgEase >= 2.0 ? 'Хорошее запоминание' :
-                       progressStats.avgEase > 0 ? 'Нужно больше повторений' : 'Начните учиться, чтобы увидеть прогресс'}
+                      {progressStats.avgEase >= 2.5 ? t('stats.memoryExcellent') :
+                       progressStats.avgEase >= 2.0 ? t('stats.memoryGood') :
+                       progressStats.avgEase > 0 ? t('stats.memoryMore') : t('stats.memoryStart')}
                     </p>
                     <div className="mt-4 w-full bg-muted rounded-full h-3 overflow-hidden">
                       <div
@@ -196,14 +214,14 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
 
             <Card className="shadow-sm">
               <CardHeader className="pb-2">
-                <CardTitle className="text-lg font-black">Общий прогресс</CardTitle>
-                <CardDescription>Изучено и повторено всего</CardDescription>
+                <CardTitle className="text-lg font-black">{t('stats.totalProgress')}</CardTitle>
+                <CardDescription>{t('stats.totalProgressDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-6 py-4">
                   <div>
                     <div className="flex justify-between mb-2">
-                      <span className="text-sm font-bold text-foreground">Изучено</span>
+                      <span className="text-sm font-bold text-foreground">{t('stats.learnedLabel')}</span>
                       <Badge variant="secondary" className="font-bold">{totalLearned}</Badge>
                     </div>
                     <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
@@ -212,7 +230,7 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
                   </div>
                   <div>
                     <div className="flex justify-between mb-2">
-                      <span className="text-sm font-bold text-foreground">Повторено</span>
+                      <span className="text-sm font-bold text-foreground">{t('stats.reviewedLabel')}</span>
                       <Badge variant="secondary" className="font-bold">{totalReviewed}</Badge>
                     </div>
                     <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
@@ -224,8 +242,12 @@ const StatsView = ({ userId, decksCount, totalCards }) => {
                       <BarChart3 size={16} />
                       <span className="text-sm font-medium">
                         {totalCards > 0
-                          ? `${Math.round(((totalLearned + totalReviewed) / totalCards) * 100)}% от всех слов пройдено`
-                          : 'Начните обучение, чтобы увидеть прогресс'
+                          ? t('stats.percentDone', {
+                              percent: Math.round(
+                                ((totalLearned + totalReviewed) / totalCards) * 100,
+                              ),
+                            })
+                          : t('stats.startLearning')
                         }
                       </span>
                     </div>
