@@ -228,13 +228,17 @@ git config user.email "WaleraKuznetsov@users.noreply.github.com"
 
 - `7685990` — `feat: migrate to local Express and PostgreSQL backend`;
 - `4795f08` — `docs: add diploma chapter generator and documents`;
-- коммит с настройкой агента — см. `git log --oneline -1`.
+- `7f4915e` — `docs: add AI agent instructions and commit automation`;
+- `46c6fcc` — слияние с удалённой веткой `origin/main`.
 
 Для отправки изменений:
 
 ```bash
 git push -u origin main
 ```
+
+Пуш выполнен: ветка `main` отправлена в `origin/main`, HEAD — `46c6fcc`.
+Репозиторий публичный: <https://github.com/WaleraKuznetsov/Linguflow>.
 
 При HTTPS GitHub попросит не пароль, а **personal access token**. Токен не хранится
 в репозитории и не должен попадать в код.
