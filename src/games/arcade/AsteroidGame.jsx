@@ -9,19 +9,10 @@ import {
   canPlayAsteroid,
   shuffleButtons,
 } from '@/lib/games/asteroid';
+import PhaserStage from './PhaserStage';
+import { createAsteroidScene } from './scenes/asteroidScene';
 import { useArcadeResult, answerEntry } from './useArcadeResult';
 import { GameShell, Hearts, HudPill, ResultScreen, StartScreen } from './ui';
-
-const METEOR = (
-  <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden="true">
-    <circle cx="32" cy="32" r="26" fill="#4c1d95" />
-    <circle cx="32" cy="32" r="26" fill="none" stroke="#a78bfa" strokeWidth="2" />
-    <circle cx="24" cy="25" r="5" fill="#7c3aed" />
-    <circle cx="41" cy="37" r="4" fill="#6d28d9" />
-    <circle cx="33" cy="18" r="3" fill="#8b5cf6" />
-    <circle cx="20" cy="40" r="3.5" fill="#6d28d9" />
-  </svg>
-);
 
 export default function AsteroidGame({ deck, onExit }) {
   const { t } = useLanguage();
@@ -29,17 +20,17 @@ export default function AsteroidGame({ deck, onExit }) {
   const { save, saving } = useArcadeResult({ gameId: 'asteroid', deckId: deck?.id });
 
   const [phase, setPhase] = useState('ready');
-  const [round, setRound] = useState(null);
+  const [resetKey, setResetKey] = useState(0);
   const [buttons, setButtons] = useState([]);
   const [lives, setLives] = useState(ASTEROID.lives);
   const [score, setScore] = useState(0);
   const [hits, setHits] = useState(0);
   const [misses, setMisses] = useState(0);
-  const [fall, setFall] = useState(0);
   const [laser, setLaser] = useState(null);
   const [wrongIndex, setWrongIndex] = useState(null);
 
   const phaseRef = useRef('ready');
+  const sceneRef = useRef(null);
   const livesRef = useRef(ASTEROID.lives);
   const hitsRef = useRef(0);
   const scoreRef = useRef(0);
@@ -58,12 +49,12 @@ export default function AsteroidGame({ deck, onExit }) {
     if (!next) return false;
     roundRef.current = next;
     buttonsRef.current = next.buttons;
-    setRound(next);
     setButtons(next.buttons);
     fallRef.current = 0;
-    setFall(0);
     setWrongIndex(null);
     resolvedRef.current = false;
+    sceneRef.current?.setTarget(next.target);
+    sceneRef.current?.setFall(0);
     return true;
   }, [terms]);
 
@@ -99,13 +90,22 @@ export default function AsteroidGame({ deck, onExit }) {
 
       if (!resolvedRef.current) {
         fallRef.current = Math.min(1, fallRef.current + delta / asteroidFallMs(hitsRef.current));
-        setFall(fallRef.current);
+        sceneRef.current?.setFall(fallRef.current);
         if (fallRef.current >= 1) {
           resolvedRef.current = true;
           loseLife();
           answersRef.current = [
             ...answersRef.current,
-            answerEntry({ term: roundRef.current?.target, correct: roundRef.current?.target?.ru, category: 'asteroid' }, false, 'timeout', 0),
+            answerEntry(
+              {
+                term: roundRef.current?.target,
+                correct: roundRef.current?.target?.ru,
+                category: 'asteroid',
+              },
+              false,
+              'timeout',
+              0,
+            ),
           ];
           window.setTimeout(() => {
             if (phaseRef.current === 'playing') loadRound();
@@ -140,9 +140,15 @@ export default function AsteroidGame({ deck, onExit }) {
       setHits(nextHits);
       setScore(scoreRef.current);
       setLaser(button.id);
+      sceneRef.current?.fire(true);
       answersRef.current = [
         ...answersRef.current,
-        answerEntry({ term: currentRound.target, correct: currentRound.target.ru, category: 'asteroid' }, true, button.text, 0),
+        answerEntry(
+          { term: currentRound.target, correct: currentRound.target.ru, category: 'asteroid' },
+          true,
+          button.text,
+          0,
+        ),
       ];
       window.setTimeout(() => {
         setLaser(null);
@@ -152,10 +158,16 @@ export default function AsteroidGame({ deck, onExit }) {
       resolvedRef.current = true;
       const index = buttonsRef.current.findIndex((item) => item.id === button.id);
       setWrongIndex(index);
+      sceneRef.current?.fire(false);
       loseLife();
       answersRef.current = [
         ...answersRef.current,
-        answerEntry({ term: currentRound.target, correct: currentRound.target.ru, category: 'asteroid' }, false, button.text, 0),
+        answerEntry(
+          { term: currentRound.target, correct: currentRound.target.ru, category: 'asteroid' },
+          false,
+          button.text,
+          0,
+        ),
       ];
       window.setTimeout(() => {
         setWrongIndex(null);
@@ -170,16 +182,24 @@ export default function AsteroidGame({ deck, onExit }) {
     hitsRef.current = 0;
     scoreRef.current = 0;
     missesRef.current = 0;
+    fallRef.current = 0;
     setLives(ASTEROID.lives);
     setHits(0);
     setScore(0);
     setMisses(0);
     setLaser(null);
     setWrongIndex(null);
+    setResetKey((value) => value + 1);
     const ok = loadRound();
     if (!ok) return;
     phaseRef.current = 'playing';
     setPhase('playing');
+  };
+
+  const handleScene = (scene) => {
+    sceneRef.current = scene;
+    scene?.setTarget(roundRef.current?.target);
+    scene?.setFall(fallRef.current);
   };
 
   if (!canPlayAsteroid(terms)) {
@@ -260,26 +280,14 @@ export default function AsteroidGame({ deck, onExit }) {
       }
     >
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 opacity-50 [background-image:radial-gradient(1.5px_1.5px_at_24px_36px,#fff,transparent),radial-gradient(1px_1px_at_90px_120px,#fff,transparent),radial-gradient(1.5px_1.5px_at_200px_60px,#fff,transparent),radial-gradient(1px_1px_at_280px_150px,#fff,transparent),radial-gradient(1px_1px_at_150px_200px,#fff,transparent)] [background-size:320px_240px]" />
-
-        <div
-          className="absolute left-1/2 top-3 -translate-x-1/2 transition-transform duration-500"
-          style={{ transform: `translate(-50%, ${fall * 48}%)`, opacity: 1 - fall * 0.25 }}
-        >
-          <div className="relative h-32 w-32 sm:h-40 sm:w-40">
-            {METEOR}
-            <span className="absolute inset-0 flex items-center justify-center text-3xl font-black text-white sm:text-4xl">
-              {round?.target?.zh}
-            </span>
-          </div>
-        </div>
-
-        {laser !== null && (
-          <div className="pointer-events-none absolute bottom-[26%] left-1/2 h-[46%] w-2 -translate-x-1/2 animate-pulse rounded-full bg-gradient-to-t from-cyan-300 via-cyan-400 to-transparent shadow-[0_0_30px_rgba(34,211,238,0.9)]" />
-        )}
-
-        <div className="absolute inset-x-0 bottom-0 h-[26%] bg-gradient-to-t from-indigo-950 to-transparent" />
-        <p className="absolute inset-x-0 top-2 text-center text-[11px] font-black uppercase tracking-widest text-white/40">
+        <PhaserStage
+          sceneFactory={createAsteroidScene}
+          params={{ terms }}
+          onScene={handleScene}
+          resetKey={resetKey}
+          className="h-full w-full"
+        />
+        <p className="pointer-events-none absolute inset-x-0 top-2 z-10 text-center text-[11px] font-black uppercase tracking-widest text-white/40">
           {t('arcade.asteroidShoot')}
         </p>
       </div>

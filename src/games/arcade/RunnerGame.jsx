@@ -2,18 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Footprints, Trophy } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { cn } from '@/lib/utils';
-import {
-  RUNNER,
-  canPlayRunner,
-  createRunnerState,
-  speedScaleFor,
-  stepRunner,
-} from '@/lib/games/runner';
-import { drawScene, worldWidthFor } from './runnerScene';
+import { RUNNER, canPlayRunner } from '@/lib/games/runner';
+import PhaserStage from './PhaserStage';
+import { createRunnerScene } from './scenes/runnerScene';
 import { useArcadeResult, answerEntry } from './useArcadeResult';
 import { GameShell, Hearts, HudPill, ResultScreen, StartScreen } from './ui';
-
-const FALLBACK_WIDTH = 640;
 
 export default function RunnerGame({ deck, onExit }) {
   const { t } = useLanguage();
@@ -21,6 +14,7 @@ export default function RunnerGame({ deck, onExit }) {
   const { save, saving } = useArcadeResult({ gameId: 'runner', deckId: deck?.id });
 
   const [phase, setPhase] = useState('ready');
+  const [resetKey, setResetKey] = useState(0);
   const [lives, setLives] = useState(RUNNER.lives);
   const [score, setScore] = useState(0);
   const [collected, setCollected] = useState(0);
@@ -28,18 +22,11 @@ export default function RunnerGame({ deck, onExit }) {
   const [toast, setToast] = useState(null);
 
   const phaseRef = useRef('ready');
-  const stateRef = useRef(null);
-  const canvasRef = useRef(null);
-  const wrapRef = useRef(null);
-  const jumpRef = useRef(false);
-  const rafRef = useRef(0);
-  const lastRef = useRef(0);
+  const sceneRef = useRef(null);
   const answersRef = useRef([]);
-  const burstsRef = useRef([]);
   const livesRef = useRef(RUNNER.lives);
   const collectedRef = useRef(0);
   const scoreRef = useRef(0);
-  const sizeRef = useRef({ width: FALLBACK_WIDTH, height: 320 });
   const toastTimer = useRef(0);
 
   const endGame = useCallback(() => {
@@ -62,149 +49,55 @@ export default function RunnerGame({ deck, onExit }) {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
-  useEffect(() => {
-    if (phase !== 'playing') return undefined;
-    let state = stateRef.current;
-    if (!state) return undefined;
-
-    const canvas = canvasRef.current;
-    const wrap = wrapRef.current;
-    if (!canvas || !wrap) return undefined;
-
-    const applySize = () => {
-      const dpr = window.devicePixelRatio || 1;
-      const cssWidth = wrap.clientWidth || FALLBACK_WIDTH;
-      const cssHeight = wrap.clientHeight || 320;
-      canvas.width = Math.round(cssWidth * dpr);
-      canvas.height = Math.round(cssHeight * dpr);
-      canvas.style.width = `${cssWidth}px`;
-      canvas.style.height = `${cssHeight}px`;
-      const ctx = canvas.getContext('2d');
-      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      sizeRef.current = { width: cssWidth, height: cssHeight };
-    };
-
-    applySize();
-    const observer = new ResizeObserver(applySize);
-    observer.observe(wrap);
-
-    lastRef.current = performance.now();
-    const loop = (now) => {
-      if (phaseRef.current !== 'playing') return;
-      const rawDt = Math.min(120, now - lastRef.current) / 1000;
-      lastRef.current = now;
-
-      const { width, height } = sizeRef.current;
-      const worldWidth = worldWidthFor(width, height);
-      const result = stepRunner(state, rawDt, {
-        jump: jumpRef.current,
-        worldWidth,
-        speedScale: speedScaleFor(worldWidth),
-      });
-      jumpRef.current = false;
-      state = result.state;
-
-      for (const event of result.events) {
-        if (event.type === 'collect') {
-          collectedRef.current += 1;
-          scoreRef.current += RUNNER.pointsPerCollect;
-          setCollected(collectedRef.current);
-          setScore(scoreRef.current);
-          const term = state.pool.find((item) => item.id === event.obstacle.termId);
-          if (term) {
-            answersRef.current = [
-              ...answersRef.current,
-              answerEntry({ term, correct: term.ru, category: 'runner' }, true, term.zh, 0),
-            ];
-          }
-          burstsRef.current = [
-            ...burstsRef.current,
-            {
-              id: `c${now}`,
-              x: event.obstacle.x,
-              y: RUNNER.obstacleHeight * 0.9,
-              color: '#34d399',
-              label: `+${RUNNER.pointsPerCollect}`,
-              at: now,
-            },
+  const handleEvent = useCallback(
+    (event) => {
+      if (event.type === 'collect') {
+        collectedRef.current += 1;
+        scoreRef.current += RUNNER.pointsPerCollect;
+        setCollected(collectedRef.current);
+        setScore(scoreRef.current);
+        if (event.term) {
+          answersRef.current = [
+            ...answersRef.current,
+            answerEntry(
+              { term: event.term, correct: event.term.ru, category: 'runner' },
+              true,
+              event.term.zh,
+              0,
+            ),
           ];
-          showToast(t('arcade.runnerCollected'), 'good');
-        } else if (event.type === 'crash') {
-          livesRef.current = Math.max(0, livesRef.current - 1);
-          setLives(livesRef.current);
-          burstsRef.current = [
-            ...burstsRef.current,
-            { id: `h${now}`, x: event.obstacle.x, y: RUNNER.obstacleHeight, color: '#f87171', label: '✕', at: now },
-          ];
-          showToast(t('arcade.runnerHit'), 'bad');
-        } else if (event.type === 'miss') {
-          livesRef.current = Math.max(0, livesRef.current - 1);
-          setLives(livesRef.current);
-          showToast(t('arcade.runnerMissed'), 'bad');
-        } else if (event.type === 'wave') {
-          setTaskRu(event.task.ru);
         }
-      }
-
-      const keep = drawScene(
-        canvas.getContext('2d'),
-        state,
-        burstsRef.current,
-        width,
-        height,
-        now,
-      );
-      if (keep !== burstsRef.current.length) {
-        burstsRef.current = burstsRef.current.filter((burst) => now - burst.at < 600);
-      }
-
-      if (state.status === 'over') {
+        showToast(t('arcade.runnerCollected'), 'good');
+      } else if (event.type === 'crash') {
+        livesRef.current = Math.max(0, livesRef.current - 1);
+        setLives(livesRef.current);
+        showToast(t('arcade.runnerHit'), 'bad');
+      } else if (event.type === 'miss') {
+        livesRef.current = Math.max(0, livesRef.current - 1);
+        setLives(livesRef.current);
+        showToast(t('arcade.runnerMissed'), 'bad');
+      } else if (event.type === 'wave') {
+        setTaskRu(event.task?.ru || '');
+      } else if (event.type === 'over') {
         endGame();
-        return;
       }
-      rafRef.current = requestAnimationFrame(loop);
-    };
-    rafRef.current = requestAnimationFrame(loop);
+    },
+    [endGame, showToast, t],
+  );
 
-    return () => {
-      cancelAnimationFrame(rafRef.current);
-      observer.disconnect();
-    };
-  }, [phase, endGame, showToast, t]);
-
-  const jump = () => {
-    if (phaseRef.current === 'playing') jumpRef.current = true;
-  };
-
-  useEffect(() => {
-    if (phase !== 'playing') return undefined;
-    const onKey = (event) => {
-      if (event.code === 'Space' || event.key === 'ArrowUp' || event.key === 'w' || event.key === 'ц') {
-        event.preventDefault();
-        jump();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [phase]);
+  const jump = () => sceneRef.current?.queueJump();
 
   const start = () => {
-    const initial = createRunnerState(
-      terms,
-      Math.random,
-      worldWidthFor(sizeRef.current.width, sizeRef.current.height),
-    );
     answersRef.current = [];
-    burstsRef.current = [];
     livesRef.current = RUNNER.lives;
     collectedRef.current = 0;
     scoreRef.current = 0;
-    stateRef.current = initial;
     setLives(RUNNER.lives);
     setCollected(0);
     setScore(0);
-    setTaskRu(initial?.task.ru || '');
+    setTaskRu('');
     setToast(null);
+    setResetKey((value) => value + 1);
     phaseRef.current = 'playing';
     setPhase('playing');
   };
@@ -299,19 +192,18 @@ export default function RunnerGame({ deck, onExit }) {
       </div>
 
       <div className="relative mx-2 mb-2 min-h-0 flex-1">
-        <div ref={wrapRef} className="absolute inset-0 overflow-hidden rounded-2xl ring-1 ring-emerald-500/25">
-          <canvas ref={canvasRef} className="block h-full w-full" />
+        <div className="absolute inset-0 overflow-hidden rounded-2xl ring-1 ring-emerald-500/25">
+          <PhaserStage
+            sceneFactory={createRunnerScene}
+            params={{ terms }}
+            onEvent={handleEvent}
+            onScene={(scene) => {
+              sceneRef.current = scene;
+            }}
+            resetKey={resetKey}
+            className="h-full w-full"
+          />
         </div>
-
-        <button
-          type="button"
-          onPointerDown={(event) => {
-            event.preventDefault();
-            jump();
-          }}
-          className="absolute inset-0 z-10 h-full w-full cursor-pointer select-none outline-none"
-          aria-label={t('arcade.runnerJumpBtn')}
-        />
 
         {toast && (
           <div
