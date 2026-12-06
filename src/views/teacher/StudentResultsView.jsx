@@ -3,7 +3,7 @@ import { Loader2, Trophy, Users, Target } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
-import { GAME_BY_ID } from '@/games/meta';
+import { GAME_BY_ID, LEGACY_GAME_TITLES } from '@/games/meta';
 import { categoryLabel } from '@/games/categories';
 
 export default function StudentResultsView() {
@@ -129,7 +129,7 @@ export default function StudentResultsView() {
                         <td className="p-3 font-medium">{row.deck_title}</td>
                         <td className="p-3">
                           <Badge variant="secondary" className="font-bold">
-                            {game?.title || row.game_type}
+                            {game?.title || LEGACY_GAME_TITLES[row.game_type] || row.game_type}
                           </Badge>
                         </td>
                         <td className="p-3">

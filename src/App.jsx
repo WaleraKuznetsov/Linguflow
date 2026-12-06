@@ -34,6 +34,7 @@ import EditProfileDialog from '@/components/EditProfileDialog';
 
 import GameHub from '@/games/GameHub';
 import GameRunner from '@/games/GameRunner';
+import { ARCADE_BY_ID } from '@/games/meta';
 import FlashcardsView from '@/views/FlashcardsView';
 import DictionariesView from '@/views/DictionariesView';
 import ProfileView from '@/views/ProfileView';
@@ -117,6 +118,9 @@ export default function App() {
 
   const selectedDeck = decks.find((deck) => deck.id === selectedDeckId) || decks[0];
   const studyDeck = decks.find((deck) => deck.id === studyDeckId);
+  const isPlaying = Boolean(
+    view === 'games' && activeGame && selectedDeck && ARCADE_BY_ID[activeGame],
+  );
 
   useEffect(() => {
     if (!user) return;
@@ -207,7 +211,12 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen bg-background font-sans">
-      <aside className="hidden lg:flex w-72 bg-card border-r border-border flex-col p-6 lg:h-screen lg:sticky lg:top-0 shrink-0 shadow-lg overflow-y-auto custom-scrollbar">
+      <aside
+        className={cn(
+          'w-72 bg-card border-r border-border flex-col p-6 lg:h-screen lg:sticky lg:top-0 shrink-0 shadow-lg overflow-y-auto custom-scrollbar',
+          isPlaying ? 'hidden' : 'hidden lg:flex',
+        )}
+      >
         <div className="flex items-center gap-3 mb-10 px-2">
           <div className="w-12 h-12 bg-primary-gradient rounded-xl flex items-center justify-center shadow-lg">
             <BookOpen className="text-primary-foreground w-7 h-7" strokeWidth={2.5} />
@@ -277,8 +286,13 @@ export default function App() {
         </div>
       </aside>
 
-      <main className="flex-1 min-h-screen overflow-x-hidden custom-scrollbar">
-        <header className="lg:hidden sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-6 py-4 flex items-center justify-between">
+      <main className={cn('flex-1 overflow-x-hidden custom-scrollbar', isPlaying ? 'h-[100dvh]' : 'min-h-screen')}>
+        <header
+          className={cn(
+            'lg:hidden sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-6 py-4 items-center justify-between',
+            isPlaying ? 'hidden' : 'flex',
+          )}
+        >
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-primary-gradient rounded-xl flex items-center justify-center shadow-lg">
               <BookOpen className="text-primary-foreground w-6 h-6" strokeWidth={2.5} />
@@ -308,7 +322,13 @@ export default function App() {
           </div>
         </header>
 
-        <div className="max-w-6xl mx-auto px-5 py-8 lg:py-10 pb-28 lg:pb-10">
+        <div
+          className={cn(
+            isPlaying
+              ? 'h-full w-full'
+              : 'max-w-6xl mx-auto px-5 py-8 lg:py-10 pb-28 lg:pb-10',
+          )}
+        >
           {decksLoading ? (
             <div className="flex items-center justify-center py-24">
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -537,7 +557,7 @@ export default function App() {
         onSave={handleSaveProfile}
       />
 
-      <MobileBottomNav view={view} setView={navigate} items={navItems} />
+      {!isPlaying && <MobileBottomNav view={view} setView={navigate} items={navItems} />}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLanguage } from '@/context/LanguageContext';
-import { GAMES } from '@/games/meta';
+import { GAMES, ARCADE_GAMES } from '@/games/meta';
 import { api } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
@@ -157,9 +157,9 @@ export default function AssignmentsView({ onPlay }) {
             const gameIds =
               assignment.game_types?.length > 0
                 ? assignment.game_types
-                : GAMES.map((game) => game.id);
+                : [...ARCADE_GAMES, ...GAMES].map((game) => game.id);
             const games = gameIds
-              .map((id) => GAMES.find((game) => game.id === id))
+              .map((id) => [...ARCADE_GAMES, ...GAMES].find((game) => game.id === id))
               .filter(Boolean);
             const overdue =
               assignment.due_at &&

@@ -16,6 +16,11 @@ const GAME_TYPES = new Set([
   'listening',
   'pairs',
   'errorfind',
+  'sorting',
+  'matchMadness',
+  'catcher',
+  'asteroid',
+  'runner',
   'diagnostic',
 ]);
 

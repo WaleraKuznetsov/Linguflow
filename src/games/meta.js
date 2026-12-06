@@ -1,3 +1,74 @@
+export const ARCADE_GAMES = [
+  {
+    id: 'matchMadness',
+    title: 'Безумная пара',
+    titleZh: '疯狂配对',
+    subtitle: '60 секунд',
+    subtitleZh: '60 秒',
+    icon: 'Sparkles',
+    accent: 'from-fuchsia-500 via-purple-500 to-violet-600',
+    description:
+      'Найди все пары за 60 секунд: иероглиф и перевод. Ошибка отнимает 2 секунды, серия верных пар даёт множитель очков.',
+    descriptionZh: '60 秒内找出所有配对：汉字与翻译。答错扣 2 秒，连对提升倍率。',
+    chineseNote: 'Гонка на время: тренирует мгновенное узнавание 词↔术语, как в Duolingo.',
+    noteZh: '限时竞速，训练单词与术语的瞬间识别，类似 Duolingo。',
+    skills: ['скорость', 'пары', 'комбо'],
+    skillsZh: ['速度', '配对', '连击'],
+    kind: 'arcade',
+  },
+  {
+    id: 'catcher',
+    title: 'Перехватчик',
+    titleZh: '接词器',
+    subtitle: 'Лови перевод',
+    subtitleZh: '接住翻译',
+    icon: 'Gamepad2',
+    accent: 'from-cyan-500 via-sky-500 to-blue-700',
+    description:
+      'Сверху падают русские переводы. Двигай платформу и поймай правильный перевод иероглифа.',
+    descriptionZh: '俄语翻译从上掉落。移动平台接住正确译文。',
+    chineseNote: 'Моторная реакция + лексика: движение платформы удерживает внимание.',
+    noteZh: '动作反应加词汇，平台移动保持专注。',
+    skills: ['реакция', 'лексика', '3 жизни'],
+    skillsZh: ['反应', '词汇', '三条命'],
+    kind: 'arcade',
+  },
+  {
+    id: 'asteroid',
+    title: 'Космический перехватчик',
+    titleZh: '太空拦截',
+    subtitle: 'Сбей астероид',
+    subtitleZh: '击落陨石',
+    icon: 'Orbit',
+    accent: 'from-violet-600 via-indigo-700 to-slate-900',
+    description:
+      'Астероид с иероглифом падает на базу. Нажми правильный перевод — лазер уничтожит цель. Кнопки всё время меняются местами!',
+    descriptionZh: '带汉字的陨石落下。按下正确译文发射激光。按钮不断换位！',
+    chineseNote: 'Эффект напёрстков: нужно и знать перевод, и уследить за кнопкой.',
+    noteZh: '按钮换位：既要懂翻译，又要盯住按钮。',
+    skills: ['тапы', 'внимание', '3 жизни'],
+    skillsZh: ['点击', '注意力', '三条命'],
+    kind: 'arcade',
+  },
+  {
+    id: 'runner',
+    title: 'Бегущий студент',
+    titleZh: '奔跑学生',
+    subtitle: 'Прыгай и собирай',
+    subtitleZh: '跳跃收集',
+    icon: 'Footprints',
+    accent: 'from-emerald-500 via-teal-500 to-cyan-700',
+    description:
+      'Бесконечный забег: прыгай через барьеры с иероглифами и собирай те, что совпадают с заданием.',
+    descriptionZh: '无尽奔跑：跳过障碍，收集与任务相符的汉字。',
+    chineseNote: 'Один тап — одно решение: тренирует быструю проверку перевода.',
+    noteZh: '一次点击一个判断，训练快速核对翻译。',
+    skills: ['прыжок', 'скорость', '3 жизни'],
+    skillsZh: ['跳跃', '速度', '三条命'],
+    kind: 'arcade',
+  },
+];
+
 export const GAMES = [
   {
     id: 'case',
@@ -168,9 +239,25 @@ export const GAMES = [
     skills: ['грамматика', 'падежи', 'порядок слов'],
     skillsZh: ['语法', '格', '词序'],
   },
+  {
+    id: 'sorting',
+    title: 'Сортировка терминов',
+    titleZh: '术语分类',
+    subtitle: 'Drag & drop',
+    subtitleZh: '拖拽分类',
+    icon: 'Kanban',
+    accent: 'from-blue-500 to-indigo-600',
+    description:
+      'Разложи термины по IT-сферам: базы данных, сети, код, безопасность. Перетаскивай карточки или выбирай тапом.',
+    descriptionZh: '把术语分到正确的 IT 领域：数据库、网络、编程、安全。',
+    chineseNote:
+      'Категория = контекст: показывает, понимает ли студент смысл термина, а не только перевод.',
+    noteZh: '分类体现语境理解，而不仅是翻译记忆。',
+    skills: ['контекст', 'категории', 'drag & drop'],
+    skillsZh: ['语境', '分类', '拖拽'],
+  },
 ];
 
-export const GAME_BY_ID = Object.fromEntries(GAMES.map((game) => [game.id, game]));
 
 export const DIAGNOSTIC_META = {
   id: 'diagnostic',
@@ -185,3 +272,24 @@ export const DIAGNOSTIC_META = {
   chineseNote: 'Результат настроит подбор вопросов в играх.',
   noteZh: '结果会自动调整游戏中的题目选择。',
 };
+
+export const ARCADE_BY_ID = Object.fromEntries(
+  ARCADE_GAMES.map((game) => [game.id, game]),
+);
+
+export const GAME_BY_ID = Object.fromEntries(
+  [...GAMES, ...ARCADE_GAMES].map((game) => [game.id, game]),
+);
+
+// Названия игр, удалённых из приложения. Нужны, чтобы старые результаты
+// в отчётах преподавателя отображались читаемо, а не сырым id.
+export const LEGACY_GAME_TITLES = {
+  battle: 'Битва с багом',
+  sprint: 'Спринт кометы',
+  memory: 'Найди пару',
+  falling: 'Падающие слова',
+};
+
+export function gameTitle(id) {
+  return GAME_BY_ID[id]?.title || LEGACY_GAME_TITLES[id] || id;
+}

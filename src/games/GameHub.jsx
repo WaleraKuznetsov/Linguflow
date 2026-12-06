@@ -5,13 +5,16 @@ import {
   ClipboardCheck,
   FileWarning,
   Flame,
+  Footprints,
   Gamepad2,
   GitCommit,
   Hash,
   Headphones,
+  Kanban,
   Languages,
   Layers,
   ListOrdered,
+  Orbit,
   Play,
   Sparkles,
   SpellCheck,
@@ -27,8 +30,13 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { GAMES } from './meta';
+import { GAMES, ARCADE_GAMES } from './meta';
 import { generateQuestions } from '@/lib/games/generators';
+import { canPlayMatch } from '@/lib/games/matchMadness';
+import { canPlayCatcher } from '@/lib/games/catcher';
+import { canPlayAsteroid } from '@/lib/games/asteroid';
+import { canPlayRunner } from '@/lib/games/runner';
+import { canPlaySorting } from '@/lib/games/sorting';
 
 const ICONS = {
   GitCommit,
@@ -41,6 +49,11 @@ const ICONS = {
   Headphones,
   ArrowLeftRight,
   FileWarning,
+  Sparkles,
+  Gamepad2,
+  Orbit,
+  Footprints,
+  Kanban,
 };
 
 export default function GameHub({
@@ -52,6 +65,7 @@ export default function GameHub({
 }) {
   const { t, lang } = useLanguage();
   const [player, setPlayer] = useState(null);
+  const [tab, setTab] = useState('arcade');
 
   useEffect(() => {
     let mounted = true;
@@ -74,9 +88,20 @@ export default function GameHub({
       Object.fromEntries(
         GAMES.map((game) => [
           game.id,
-          terms.length > 0 && generateQuestions(game.id, terms, 1).length > 0,
+          game.id === 'sorting'
+            ? canPlaySorting(terms, 2)
+            : terms.length > 0 && generateQuestions(game.id, terms, 1).length > 0,
         ]),
       ),
+    [terms],
+  );
+  const arcadeReady = useMemo(
+    () => ({
+      matchMadness: canPlayMatch(terms),
+      catcher: canPlayCatcher(terms),
+      asteroid: canPlayAsteroid(terms),
+      runner: canPlayRunner(terms),
+    }),
     [terms],
   );
 
@@ -91,6 +116,11 @@ export default function GameHub({
   const questPercent = player
     ? Math.min(100, Math.round((player.todayGames / player.dailyGoal) * 100))
     : 0;
+
+  const tabs = [
+    { id: 'arcade', label: t('games.tabArcade'), count: ARCADE_GAMES.length, icon: Gamepad2 },
+    { id: 'trainers', label: t('games.tabTrainers'), count: GAMES.length, icon: Layers },
+  ];
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -207,7 +237,7 @@ export default function GameHub({
         </div>
       )}
 
-      <Card className="mb-6">
+      <Card className="mb-5">
         <CardContent className="py-5">
           <div className="flex items-center gap-2 mb-3">
             <Layers size={18} className="text-primary" />
@@ -243,88 +273,185 @@ export default function GameHub({
         </CardContent>
       </Card>
 
-      <Card className="mb-6 border-dashed border-primary/40 bg-primary/5">
-        <CardContent className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-              <ClipboardCheck size={24} />
-            </div>
-            <div>
-              <p className="font-black text-foreground">{t('games.diagnosticTitle')}</p>
-              <p className="text-sm text-muted-foreground font-medium">
-                {t('games.diagnosticDesc')}
-              </p>
-              {player?.diagnosticDone && (
-                <Badge variant="secondary" className="mt-2 font-bold">
-                  {t('games.diagnosticDone')}
-                </Badge>
-              )}
-            </div>
-          </div>
-          <Button
-            onClick={onDiagnostic}
-            disabled={terms.length === 0}
-            className="h-11 px-5 rounded-xl font-bold bg-primary-gradient text-primary-foreground shrink-0"
-          >
-            <Sparkles size={16} className="mr-2" />
-            {player?.diagnosticDone
-              ? t('games.diagnosticAgain')
-              : t('games.diagnosticRun')}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-        {GAMES.map((game) => {
-          const Icon = ICONS[game.icon] || Gamepad2;
-          const available = readiness[game.id];
+      <div className="flex flex-wrap items-center gap-2 mb-5">
+        {tabs.map((item) => {
+          const active = tab === item.id;
           return (
-            <Card
-              key={game.id}
-              className="group overflow-hidden border border-border hover:border-primary/40 hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all',
+                active
+                  ? 'bg-primary-gradient text-primary-foreground shadow-md'
+                  : 'bg-muted text-muted-foreground hover:bg-accent hover:text-foreground',
+              )}
             >
-              <CardContent className="p-0 flex flex-col h-full">
-                <div className={cn('bg-gradient-to-br p-5 text-white', game.accent)}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                      <Icon size={26} />
-                    </div>
-                    <Badge className="bg-white/20 text-white border-0 font-bold">
-                      {gameSubtitle(game)}
-                    </Badge>
-                  </div>
-                  <h3 className="text-xl font-black mt-4">{gameTitle(game)}</h3>
-                </div>
-
-                <div className="p-5 flex flex-col flex-1 gap-3">
-                  <p className="text-sm text-muted-foreground font-medium leading-relaxed">
-                    {gameDescription(game)}
-                  </p>
-                  <div className="rounded-xl bg-accent/60 p-3 text-xs font-medium text-foreground leading-relaxed">
-                    <span className="font-black text-primary">中文: </span>
-                    {gameNote(game)}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 mt-auto pt-1">
-                    {gameSkills(game).map((skill) => (
-                      <Badge key={skill} variant="outline" className="font-bold text-[11px]">
-                        {skill}
-                      </Badge>
-                    ))}
-                  </div>
-                  <Button
-                    onClick={() => onPlay(game.id)}
-                    disabled={!available}
-                    className="w-full h-11 rounded-xl font-bold bg-primary-gradient text-primary-foreground mt-2"
-                  >
-                    <Play size={16} className="mr-2" />
-                    {available ? t('games.play') : t('games.noData')}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+              <item.icon size={17} />
+              {item.label}
+              <span
+                className={cn(
+                  'rounded-full px-1.5 text-[11px] font-black',
+                  active ? 'bg-white/20' : 'bg-background/70',
+                )}
+              >
+                {item.count}
+              </span>
+            </button>
           );
         })}
       </div>
+
+      {tab === 'arcade' ? (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {ARCADE_GAMES.map((game) => {
+              const Icon = ICONS[game.icon] || Gamepad2;
+              const ready = arcadeReady[game.id];
+              return (
+                <Card
+                  key={game.id}
+                  className="group overflow-hidden border border-border hover:border-primary/40 hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+                >
+                  <CardContent className="p-0 flex flex-col h-full">
+                    <div
+                      className={cn(
+                        'relative bg-gradient-to-br p-5 text-white min-h-[132px]',
+                        game.accent,
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                          <Icon size={26} />
+                        </div>
+                        <Badge className="bg-white/20 text-white border-0 font-bold">
+                          {gameSubtitle(game)}
+                        </Badge>
+                      </div>
+                      <h3 className="text-xl font-black mt-4">{gameTitle(game)}</h3>
+                    </div>
+
+                    <div className="p-5 flex flex-col flex-1 gap-3">
+                      <p className="text-sm text-muted-foreground font-medium leading-relaxed">
+                        {gameDescription(game)}
+                      </p>
+                      <div className="rounded-xl bg-accent/60 p-3 text-xs font-medium text-foreground leading-relaxed">
+                        <span className="font-black text-primary">中文: </span>
+                        {gameNote(game)}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 mt-auto pt-1">
+                        {gameSkills(game).map((skill) => (
+                          <Badge key={skill} variant="outline" className="font-bold text-[11px]">
+                            {skill}
+                          </Badge>
+                        ))}
+                      </div>
+                      <Button
+                        onClick={() => onPlay(game.id)}
+                        disabled={!ready}
+                        className="w-full h-11 rounded-xl font-bold bg-primary-gradient text-primary-foreground mt-2"
+                      >
+                        <Play size={16} className="mr-2" />
+                        {ready ? t('games.play') : t('games.noData')}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <>
+          <Card className="mb-5 border-dashed border-primary/40 bg-primary/5">
+            <CardContent className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                  <ClipboardCheck size={24} />
+                </div>
+                <div>
+                  <p className="font-black text-foreground">{t('games.diagnosticTitle')}</p>
+                  <p className="text-sm text-muted-foreground font-medium">
+                    {t('games.diagnosticDesc')}
+                  </p>
+                  {player?.diagnosticDone && (
+                    <Badge variant="secondary" className="mt-2 font-bold">
+                      {t('games.diagnosticDone')}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+              <Button
+                onClick={onDiagnostic}
+                disabled={terms.length === 0}
+                className="h-11 px-5 rounded-xl font-bold bg-primary-gradient text-primary-foreground shrink-0"
+              >
+                <Sparkles size={16} className="mr-2" />
+                {player?.diagnosticDone
+                  ? t('games.diagnosticAgain')
+                  : t('games.diagnosticRun')}
+              </Button>
+            </CardContent>
+          </Card>
+
+          <p className="text-sm font-medium text-muted-foreground mb-4">
+            {t('games.trainersHint')}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {GAMES.map((game) => {
+              const Icon = ICONS[game.icon] || Gamepad2;
+              const available = readiness[game.id];
+              return (
+                <Card
+                  key={game.id}
+                  className="group overflow-hidden border border-border hover:border-primary/40 hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+                >
+                  <CardContent className="p-0 flex flex-col h-full">
+                    <div className={cn('bg-gradient-to-br p-4 text-white', game.accent)}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                          <Icon size={22} />
+                        </div>
+                        <Badge className="bg-white/20 text-white border-0 font-bold">
+                          {gameSubtitle(game)}
+                        </Badge>
+                      </div>
+                      <h3 className="text-lg font-black mt-3">{gameTitle(game)}</h3>
+                    </div>
+
+                    <div className="p-4 flex flex-col flex-1 gap-3">
+                      <p className="text-sm text-muted-foreground font-medium leading-relaxed">
+                        {gameDescription(game)}
+                      </p>
+                      <div className="rounded-xl bg-accent/60 p-3 text-xs font-medium text-foreground leading-relaxed">
+                        <span className="font-black text-primary">中文: </span>
+                        {gameNote(game)}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 mt-auto pt-1">
+                        {gameSkills(game).map((skill) => (
+                          <Badge key={skill} variant="outline" className="font-bold text-[11px]">
+                            {skill}
+                          </Badge>
+                        ))}
+                      </div>
+                      <Button
+                        onClick={() => onPlay(game.id)}
+                        disabled={!available}
+                        variant="outline"
+                        className="w-full h-10 rounded-xl font-bold mt-2"
+                      >
+                        <Play size={15} className="mr-2" />
+                        {available ? t('games.play') : t('games.noData')}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }

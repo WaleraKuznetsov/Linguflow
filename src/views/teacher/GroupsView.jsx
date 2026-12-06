@@ -24,7 +24,7 @@ import {
 import { api } from '@/lib/api';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useToast } from '@/context/ToastContext';
-import { GAMES } from '@/games/meta';
+import { GAMES, ARCADE_GAMES } from '@/games/meta';
 import { cn } from '@/lib/utils';
 
 function formatDate(value) {
@@ -52,7 +52,7 @@ export default function GroupsView({ decks }) {
     title: '',
     description: '',
     requiredGames: 2,
-    gameTypes: GAMES.map((game) => game.id),
+    gameTypes: [...ARCADE_GAMES, ...GAMES].map((game) => game.id),
     dueAt: '',
   });
   const [copied, setCopied] = useState(false);
@@ -139,7 +139,7 @@ export default function GroupsView({ decks }) {
         title: '',
         description: '',
         requiredGames: 2,
-        gameTypes: GAMES.map((game) => game.id),
+        gameTypes: [...ARCADE_GAMES, ...GAMES].map((game) => game.id),
         dueAt: '',
       });
       setIsAssignmentOpen(false);
@@ -463,7 +463,7 @@ export default function GroupsView({ decks }) {
                       onClick={() =>
                         setAssignment((prev) => ({
                           ...prev,
-                          gameTypes: GAMES.map((game) => game.id),
+                          gameTypes: [...ARCADE_GAMES, ...GAMES].map((game) => game.id),
                         }))
                       }
                       className="text-xs font-bold text-primary hover:underline"
@@ -482,7 +482,7 @@ export default function GroupsView({ decks }) {
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-border p-3">
-                  {GAMES.map((game) => {
+                  {[...ARCADE_GAMES, ...GAMES].map((game) => {
                     const checked = assignment.gameTypes.includes(game.id);
                     return (
                       <label

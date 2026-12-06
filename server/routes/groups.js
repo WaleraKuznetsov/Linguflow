@@ -16,6 +16,11 @@ const ASSIGNABLE_GAMES = [
   'listening',
   'pairs',
   'errorfind',
+  'sorting',
+  'matchMadness',
+  'catcher',
+  'asteroid',
+  'runner',
 ];
 
 function normalizeGameTypes(value) {
