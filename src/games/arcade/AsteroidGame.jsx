@@ -12,14 +12,26 @@ import {
 import PhaserStage from './PhaserStage';
 import { createAsteroidScene } from './scenes/asteroidScene';
 import { useArcadeResult, answerEntry } from './useArcadeResult';
-import { GameShell, Hearts, HudPill, ResultScreen, StartScreen } from './ui';
+import { useSound } from './useSound';
+import { unlockSfx } from './sfx';
+import {
+  GameShell,
+  Hearts,
+  HudPill,
+  LoadingOverlay,
+  ResultScreen,
+  SoundButton,
+  StartScreen,
+} from './ui';
 
 export default function AsteroidGame({ deck, onExit }) {
   const { t } = useLanguage();
   const terms = useMemo(() => deck?.terms || [], [deck]);
   const { save, saving } = useArcadeResult({ gameId: 'asteroid', deckId: deck?.id });
+  const { muted, toggle, play } = useSound();
 
   const [phase, setPhase] = useState('ready');
+  const [ready, setReady] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [buttons, setButtons] = useState([]);
   const [lives, setLives] = useState(ASTEROID.lives);
@@ -93,6 +105,7 @@ export default function AsteroidGame({ deck, onExit }) {
         sceneRef.current?.setFall(fallRef.current);
         if (fallRef.current >= 1) {
           resolvedRef.current = true;
+          sceneRef.current?.fire(false);
           loseLife();
           answersRef.current = [
             ...answersRef.current,
@@ -189,6 +202,9 @@ export default function AsteroidGame({ deck, onExit }) {
     setMisses(0);
     setLaser(null);
     setWrongIndex(null);
+    setReady(false);
+    unlockSfx();
+    play('click');
     setResetKey((value) => value + 1);
     const ok = loadRound();
     if (!ok) return;
@@ -204,10 +220,11 @@ export default function AsteroidGame({ deck, onExit }) {
 
   if (!canPlayAsteroid(terms)) {
     return (
-      <GameShell title={t('arcade.asteroidTitle')} accent="from-violet-700 to-indigo-900" onExit={onExit} backLabel={t('session.toGames')}>
+      <GameShell title={t('arcade.asteroidTitle')} accent="from-violet-500 to-fuchsia-500" onExit={onExit} backLabel={t('session.toGames')} theme="light" background="bg-gradient-to-b from-violet-100 via-fuchsia-50 to-rose-100">
         <StartScreen
-          accent="from-violet-700 to-indigo-900"
+          accent="from-violet-500 to-fuchsia-500"
           icon={<Trophy size={30} />}
+          theme="light"
           title={t('session.notEnoughTitle')}
           text={t('session.notEnoughText')}
           onStart={onExit}
@@ -219,16 +236,17 @@ export default function AsteroidGame({ deck, onExit }) {
     );
   }
 
-  const accent = 'from-violet-700 to-indigo-900';
+  const accent = 'from-violet-500 to-fuchsia-500';
 
   if (phase === 'ready') {
     return (
-      <GameShell title={t('arcade.asteroidTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')}>
+      <GameShell title={t('arcade.asteroidTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')} theme="light" background="bg-gradient-to-b from-violet-100 via-fuchsia-50 to-rose-100">
         <StartScreen
           accent={accent}
           icon={<Rocket size={30} />}
           title={t('arcade.asteroidTitle')}
           text={t('arcade.asteroidReadyText')}
+          theme="light"
           bullets={[
             t('arcade.asteroidBulletShoot'),
             t('arcade.asteroidBulletShuffle'),
@@ -245,16 +263,17 @@ export default function AsteroidGame({ deck, onExit }) {
 
   if (phase === 'done') {
     return (
-      <GameShell title={t('arcade.asteroidTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')}>
+      <GameShell title={t('arcade.asteroidTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')} theme="light" background="bg-gradient-to-b from-violet-100 via-fuchsia-50 to-rose-100">
         <ResultScreen
           accent={accent}
           emoji="☄️"
+          theme="light"
           title={t('arcade.gameOver')}
           subtitle={t('arcade.asteroidDoneText')}
           stats={[
-            { label: t('arcade.points'), value: score, tone: 'text-violet-300' },
-            { label: t('arcade.hits'), value: hits, tone: 'text-emerald-300' },
-            { label: t('arcade.misses'), value: misses, tone: 'text-rose-300' },
+            { label: t('arcade.points'), value: score, tone: 'text-violet-600' },
+            { label: t('arcade.hits'), value: hits, tone: 'text-emerald-600' },
+            { label: t('arcade.misses'), value: misses, tone: 'text-rose-500' },
           ]}
           onRestart={start}
           onExit={onExit}
@@ -272,10 +291,13 @@ export default function AsteroidGame({ deck, onExit }) {
       accent={accent}
       onExit={onExit}
       backLabel={t('session.toGames')}
+      theme="light"
+      background="bg-gradient-to-b from-violet-100 via-fuchsia-50 to-rose-100"
       hud={
         <>
-          <HudPill tone="amber">{score}</HudPill>
-          <Hearts lives={lives} max={ASTEROID.lives} />
+          <HudPill tone="violet" theme="light">{score}</HudPill>
+          <Hearts lives={lives} max={ASTEROID.lives} theme="light" />
+          <SoundButton muted={muted} onToggle={toggle} theme="light" />
         </>
       }
     >
@@ -284,10 +306,14 @@ export default function AsteroidGame({ deck, onExit }) {
           sceneFactory={createAsteroidScene}
           params={{ terms }}
           onScene={handleScene}
+          onEvent={(event) => {
+            if (event.type === 'ready') setReady(true);
+          }}
           resetKey={resetKey}
           className="h-full w-full"
         />
-        <p className="pointer-events-none absolute inset-x-0 top-2 z-10 text-center text-[11px] font-black uppercase tracking-widest text-white/40">
+        {!ready && <LoadingOverlay label={t('arcade.loading')} theme="light" />}
+        <p className="pointer-events-none absolute inset-x-0 top-2 z-10 text-center text-[11px] font-black uppercase tracking-widest text-slate-500/70">
           {t('arcade.asteroidShoot')}
         </p>
       </div>
@@ -301,15 +327,15 @@ export default function AsteroidGame({ deck, onExit }) {
               onClick={() => press(button)}
               className={cn(
                 'relative flex h-16 select-none items-center justify-center overflow-hidden rounded-2xl border-2 px-2 text-center transition-all duration-200 active:scale-95 sm:h-20',
-                'border-indigo-400/40 bg-indigo-900/70 text-white shadow-lg backdrop-blur',
-                laser === button.id && 'border-cyan-300 bg-cyan-500/40',
-                wrongIndex === index && 'border-rose-500 bg-rose-600/40',
-                laser === null && wrongIndex !== index && 'hover:border-cyan-300/70 hover:bg-indigo-800/80',
+                'border-violet-200 bg-white text-slate-800 shadow-lg shadow-violet-100',
+                laser === button.id && 'border-cyan-400 bg-cyan-100 text-cyan-800',
+                wrongIndex === index && 'border-rose-400 bg-rose-100 text-rose-700',
+                laser === null && wrongIndex !== index && 'hover:border-violet-400 hover:bg-violet-50',
               )}
             >
               <span className="text-[13px] font-black leading-tight sm:text-base">{button.text}</span>
               {laser === button.id && (
-                <span className="pointer-events-none absolute inset-0 animate-ping bg-cyan-300/20" />
+                <span className="pointer-events-none absolute inset-0 animate-ping bg-cyan-300/30" />
               )}
             </button>
           ))}

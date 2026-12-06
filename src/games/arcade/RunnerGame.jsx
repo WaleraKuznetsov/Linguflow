@@ -6,14 +6,26 @@ import { RUNNER, canPlayRunner } from '@/lib/games/runner';
 import PhaserStage from './PhaserStage';
 import { createRunnerScene } from './scenes/runnerScene';
 import { useArcadeResult, answerEntry } from './useArcadeResult';
-import { GameShell, Hearts, HudPill, ResultScreen, StartScreen } from './ui';
+import { useSound } from './useSound';
+import { unlockSfx } from './sfx';
+import {
+  GameShell,
+  Hearts,
+  HudPill,
+  LoadingOverlay,
+  ResultScreen,
+  SoundButton,
+  StartScreen,
+} from './ui';
 
 export default function RunnerGame({ deck, onExit }) {
   const { t } = useLanguage();
   const terms = useMemo(() => deck?.terms || [], [deck]);
   const { save, saving } = useArcadeResult({ gameId: 'runner', deckId: deck?.id });
+  const { muted, toggle, play } = useSound();
 
   const [phase, setPhase] = useState('ready');
+  const [ready, setReady] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [lives, setLives] = useState(RUNNER.lives);
   const [score, setScore] = useState(0);
@@ -51,6 +63,10 @@ export default function RunnerGame({ deck, onExit }) {
 
   const handleEvent = useCallback(
     (event) => {
+      if (event.type === 'ready') {
+        setReady(true);
+        return;
+      }
       if (event.type === 'collect') {
         collectedRef.current += 1;
         scoreRef.current += RUNNER.pointsPerCollect;
@@ -97,6 +113,9 @@ export default function RunnerGame({ deck, onExit }) {
     setScore(0);
     setTaskRu('');
     setToast(null);
+    setReady(false);
+    unlockSfx();
+    play('click');
     setResetKey((value) => value + 1);
     phaseRef.current = 'playing';
     setPhase('playing');
@@ -106,10 +125,11 @@ export default function RunnerGame({ deck, onExit }) {
 
   if (!canPlayRunner(terms)) {
     return (
-      <GameShell title={t('arcade.runnerTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')}>
+      <GameShell title={t('arcade.runnerTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')} theme="light">
         <StartScreen
           accent={accent}
           icon={<Trophy size={30} />}
+          theme="light"
           title={t('session.notEnoughTitle')}
           text={t('session.notEnoughText')}
           onStart={onExit}
@@ -123,12 +143,13 @@ export default function RunnerGame({ deck, onExit }) {
 
   if (phase === 'ready') {
     return (
-      <GameShell title={t('arcade.runnerTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')}>
+      <GameShell title={t('arcade.runnerTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')} theme="light">
         <StartScreen
           accent={accent}
           icon={<Footprints size={30} />}
           title={t('arcade.runnerTitle')}
           text={t('arcade.runnerReadyText')}
+          theme="light"
           bullets={[
             t('arcade.runnerBulletTask'),
             t('arcade.runnerBulletGate'),
@@ -146,15 +167,16 @@ export default function RunnerGame({ deck, onExit }) {
 
   if (phase === 'done') {
     return (
-      <GameShell title={t('arcade.runnerTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')}>
+      <GameShell title={t('arcade.runnerTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')} theme="light">
         <ResultScreen
           accent={accent}
           emoji="🏃"
+          theme="light"
           title={t('arcade.gameOver')}
           subtitle={t('arcade.runnerDoneText')}
           stats={[
-            { label: t('arcade.points'), value: score, tone: 'text-emerald-300' },
-            { label: t('arcade.termsRecognized'), value: collected, tone: 'text-teal-300' },
+            { label: t('arcade.points'), value: score, tone: 'text-emerald-600' },
+            { label: t('arcade.termsRecognized'), value: collected, tone: 'text-teal-600' },
           ]}
           onRestart={start}
           onExit={onExit}
@@ -172,10 +194,12 @@ export default function RunnerGame({ deck, onExit }) {
       accent={accent}
       onExit={onExit}
       backLabel={t('session.toGames')}
+      theme="light"
       hud={
         <>
-          <HudPill tone="amber">{score}</HudPill>
-          <Hearts lives={lives} max={RUNNER.lives} />
+          <HudPill tone="amber" theme="light">{score}</HudPill>
+          <Hearts lives={lives} max={RUNNER.lives} theme="light" />
+          <SoundButton muted={muted} onToggle={toggle} theme="light" />
         </>
       }
     >
@@ -203,6 +227,7 @@ export default function RunnerGame({ deck, onExit }) {
             resetKey={resetKey}
             className="h-full w-full"
           />
+          {!ready && <LoadingOverlay label={t('arcade.loading')} theme="light" />}
         </div>
 
         {toast && (

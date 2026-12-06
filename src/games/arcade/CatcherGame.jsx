@@ -5,14 +5,26 @@ import { CATCHER, canPlayCatcher } from '@/lib/games/catcher';
 import PhaserStage from './PhaserStage';
 import { createCatcherScene } from './scenes/catcherScene';
 import { useArcadeResult, answerEntry } from './useArcadeResult';
-import { GameShell, Hearts, HudPill, ResultScreen, StartScreen } from './ui';
+import { useSound } from './useSound';
+import { unlockSfx } from './sfx';
+import {
+  GameShell,
+  Hearts,
+  HudPill,
+  LoadingOverlay,
+  ResultScreen,
+  SoundButton,
+  StartScreen,
+} from './ui';
 
 export default function CatcherGame({ deck, onExit }) {
   const { t } = useLanguage();
   const terms = useMemo(() => deck?.terms || [], [deck]);
   const { save, saving } = useArcadeResult({ gameId: 'catcher', deckId: deck?.id });
+  const { muted, toggle, play } = useSound();
 
   const [phase, setPhase] = useState('ready');
+  const [ready, setReady] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [target, setTarget] = useState(null);
   const [lives, setLives] = useState(CATCHER.lives);
@@ -45,6 +57,10 @@ export default function CatcherGame({ deck, onExit }) {
 
   const handleEvent = useCallback(
     (event) => {
+      if (event.type === 'ready') {
+        setReady(true);
+        return;
+      }
       if (event.type === 'round') {
         setTarget(event.target);
         return;
@@ -117,6 +133,9 @@ export default function CatcherGame({ deck, onExit }) {
     setScore(0);
     setMisses(0);
     setTarget(null);
+    setReady(false);
+    unlockSfx();
+    play('click');
     setResetKey((value) => value + 1);
     phaseRef.current = 'playing';
     setPhase('playing');
@@ -126,10 +145,11 @@ export default function CatcherGame({ deck, onExit }) {
 
   if (!canPlayCatcher(terms)) {
     return (
-      <GameShell title={t('arcade.catcherTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')}>
+      <GameShell title={t('arcade.catcherTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')} theme="light" background="bg-gradient-to-b from-cyan-100 via-white to-pink-100">
         <StartScreen
           accent={accent}
           icon={<Trophy size={30} />}
+          theme="light"
           title={t('session.notEnoughTitle')}
           text={t('session.notEnoughText')}
           onStart={onExit}
@@ -143,12 +163,13 @@ export default function CatcherGame({ deck, onExit }) {
 
   if (phase === 'ready') {
     return (
-      <GameShell title={t('arcade.catcherTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')}>
+      <GameShell title={t('arcade.catcherTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')} theme="light" background="bg-gradient-to-b from-cyan-100 via-white to-pink-100">
         <StartScreen
           accent={accent}
           icon={<ArrowLeftRight size={30} />}
           title={t('arcade.catcherTitle')}
           text={t('arcade.catcherReadyText')}
+          theme="light"
           bullets={[
             t('arcade.catcherBulletTask'),
             t('arcade.catcherBulletMove'),
@@ -165,16 +186,17 @@ export default function CatcherGame({ deck, onExit }) {
 
   if (phase === 'done') {
     return (
-      <GameShell title={t('arcade.catcherTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')}>
+      <GameShell title={t('arcade.catcherTitle')} accent={accent} onExit={onExit} backLabel={t('session.toGames')} theme="light" background="bg-gradient-to-b from-cyan-100 via-white to-pink-100">
         <ResultScreen
           accent={accent}
           emoji="💥"
+          theme="light"
           title={t('arcade.gameOver')}
           subtitle={t('arcade.catcherDoneText')}
           stats={[
-            { label: t('arcade.points'), value: score, tone: 'text-cyan-300' },
-            { label: t('arcade.hits'), value: caught, tone: 'text-emerald-300' },
-            { label: t('arcade.misses'), value: misses, tone: 'text-rose-300' },
+            { label: t('arcade.points'), value: score, tone: 'text-cyan-600' },
+            { label: t('arcade.hits'), value: caught, tone: 'text-emerald-600' },
+            { label: t('arcade.misses'), value: misses, tone: 'text-rose-500' },
           ]}
           onRestart={start}
           onExit={onExit}
@@ -194,24 +216,25 @@ export default function CatcherGame({ deck, onExit }) {
       backLabel={t('session.toGames')}
       hud={
         <>
-          <HudPill tone="cyan">{score}</HudPill>
-          <Hearts lives={lives} max={CATCHER.lives} />
+          <HudPill tone="cyan" theme="light">{score}</HudPill>
+          <Hearts lives={lives} max={CATCHER.lives} theme="light" />
+          <SoundButton muted={muted} onToggle={toggle} theme="light" />
         </>
       }
     >
       <div className="flex shrink-0 flex-col items-center gap-1 px-4 py-2.5">
-        <p className="text-[11px] font-black uppercase tracking-widest text-white/40">
+        <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
           {t('arcade.catchTranslation')}
         </p>
-        <div className="rounded-2xl bg-white/10 px-6 py-2 ring-1 ring-cyan-400/40 shadow-[0_0_25px_rgba(34,211,238,0.25)]">
-          <span className="text-4xl font-black text-white sm:text-5xl">{target?.zh || '…'}</span>
+        <div className="rounded-2xl bg-white px-6 py-2 ring-2 ring-cyan-200 shadow-lg shadow-cyan-100">
+          <span className="text-4xl font-black text-slate-900 sm:text-5xl">{target?.zh || '…'}</span>
         </div>
         {target?.pinyin && (
-          <span className="text-[11px] font-bold tracking-wide text-cyan-200/60">{target.pinyin}</span>
+          <span className="text-[11px] font-bold tracking-wide text-cyan-600/70">{target.pinyin}</span>
         )}
       </div>
 
-      <div className="relative mx-2 mb-2 min-h-0 flex-1 overflow-hidden rounded-2xl border border-cyan-500/25 bg-gradient-to-b from-slate-950 via-slate-900 to-indigo-950">
+      <div className="relative mx-2 mb-2 min-h-0 flex-1 overflow-hidden rounded-2xl border border-cyan-200 bg-sky-50 shadow-inner">
         <PhaserStage
           sceneFactory={createCatcherScene}
           params={{ terms }}
@@ -219,9 +242,10 @@ export default function CatcherGame({ deck, onExit }) {
           resetKey={resetKey}
           className="h-full w-full touch-none"
         />
+        {!ready && <LoadingOverlay label={t('arcade.loading')} theme="light" />}
       </div>
 
-      <p className="shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-center text-[11px] font-medium text-white/40">
+      <p className="shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-center text-[11px] font-medium text-slate-400">
         {t('arcade.catcherControls')}
       </p>
     </GameShell>

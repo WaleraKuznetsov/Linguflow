@@ -82,6 +82,7 @@ const ru = {
   'games.trainersHint': 'Точечные упражнения на отдельные языковые темы. Выберите тренажёр и словарь — вопросы подстроятся под ваши слабые места.',
 
   'arcade.start': 'Начать',
+  'arcade.loading': 'Загрузка…',
   'arcade.playAgain': 'Играть снова',
   'arcade.gameOver': 'Игра окончена',
   'arcade.points': 'Очки',
@@ -511,6 +512,7 @@ const zh = {
   'games.trainersHint': '针对单项语言主题的练习。选择训练和词典，题目会自动适应你的薄弱环节。',
 
   'arcade.start': '开始',
+  'arcade.loading': '加载中…',
   'arcade.playAgain': '再玩一次',
   'arcade.gameOver': '游戏结束',
   'arcade.points': '分数',

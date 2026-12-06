@@ -1,0 +1,25 @@
+Kenney game assets
+==================
+
+All artwork in this directory is created by Kenney (www.kenney.nl) and
+released under the Creative Commons Zero (CC0 1.0) license:
+
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+You can use this content for personal, educational and commercial purposes.
+Attribution is not required, but we credit Kenney with gratitude.
+
+Source mirror: https://github.com/shorepine/kenney
+Pinned commit: 3694c6879e487c108f55677be7dd2ca75b07cc3b
+
+Packs used:
+- Toon Characters (Robot)
+- Platformer Pack Remastered (backgrounds, grass ground)
+- Background Elements Remastered
+- Particle Pack
+- Explosion Pack
+- Simple Space
+- Planets
+- UI Pack
+
+Only a curated subset of files is vendored here.

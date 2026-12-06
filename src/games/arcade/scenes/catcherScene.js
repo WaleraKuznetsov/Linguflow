@@ -6,22 +6,48 @@ import {
   catcherPoints,
   clampPlatform,
 } from '@/lib/games/catcher';
+import { loadImages } from '../visuals/assets';
+import { PALETTES } from '../visuals/palette';
+import { ensureGradientTexture } from '../visuals/textures';
+import {
+  burst,
+  cameraFlash,
+  cameraPunch,
+  floatingText,
+  shockwave,
+  squash,
+} from '../visuals/juice';
+import { playSfx } from '../sfx';
 
 const TEXT_FONT = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+const P = PALETTES.catcher;
 
-function makeDotTexture(scene) {
-  if (scene.textures.exists('lf-dot')) return;
-  const graphics = scene.make.graphics({ add: false });
-  graphics.fillStyle(0xffffff, 1);
-  graphics.fillCircle(5, 5, 5);
-  graphics.generateTexture('lf-dot', 10, 10);
-  graphics.destroy();
+function fitTile(scene, key, x, y, width, height, depth) {
+  const source = scene.textures.get(key).getSourceImage();
+  const tile = scene.add.tileSprite(x, y, width, height, key).setOrigin(0, 0).setDepth(depth);
+  const tileScale = height / source.height;
+  tile.setTileScale(tileScale, tileScale);
+  return tile;
 }
 
 export function createCatcherScene(Phaser, bridge) {
   return class CatcherScene extends Phaser.Scene {
     constructor() {
       super('linguflow-catcher');
+    }
+
+    preload() {
+      loadImages(this, [
+        'bgCloud1',
+        'bgCloud2',
+        'bgHills',
+        'ship',
+        'pLight',
+        'pStar',
+        'pCircle',
+        'pSmoke',
+        'pMagic',
+      ]);
     }
 
     create() {
@@ -32,39 +58,71 @@ export function createCatcherScene(Phaser, bridge) {
         return;
       }
 
-      makeDotTexture(this);
       this.lives = CATCHER.lives;
       this.caught = 0;
       this.misses = 0;
       this.score = 0;
       this.platformX = 0.5;
+      this.prevPlatformX = 0.5;
       this.wave = [];
       this.plateNodes = new Map();
       this.running = true;
       this.nextWaveAt = 0;
       this.target = null;
+      this.bgNodes = [];
+      this.width = this.scale.width;
+      this.height = this.scale.height;
 
-      this.bg = this.add.graphics();
-      this.plateLayer = this.add.container(0, 0);
-      this.platform = this.add.container(0, 0);
-      this.buildPlatform();
+      ensureGradientTexture(this, 'catcher-sky', [
+        { at: 0, color: P.skyTop },
+        { at: 0.65, color: 0xeafaff },
+        { at: 1, color: P.skyBottom },
+      ]);
 
-      this.hitFx = this.add.particles(0, 0, 'lf-dot', {
-        speed: { min: 50, max: 180 },
-        lifespan: 480,
-        scale: { start: 0.8, end: 0 },
-        tint: 0x34d399,
+      this.plateLayer = this.add.container(0, 0).setDepth(12);
+      this.fxLayer = this.add.container(0, 0).setDepth(20);
+      this.sky = this.add.image(0, 0, 'catcher-sky').setOrigin(0, 0).setDepth(0);
+
+      this.hitFx = this.add.particles(0, 0, 'pStar', {
+        speed: { min: 80, max: 240 },
+        lifespan: 620,
+        scale: { start: 0.08, end: 0 },
+        tint: [0xffe27a, 0x5ef2a6, 0xffffff],
         blendMode: 'ADD',
         emitting: false,
-      });
-      this.missFx = this.add.particles(0, 0, 'lf-dot', {
-        speed: { min: 50, max: 180 },
-        lifespan: 480,
-        scale: { start: 0.8, end: 0 },
-        tint: 0xf87171,
+      }).setDepth(21);
+
+      this.missFx = this.add.particles(0, 0, 'pSmoke', {
+        speed: { min: 40, max: 150 },
+        lifespan: 520,
+        scale: { start: 0.1, end: 0.02 },
+        alpha: { start: 0.7, end: 0 },
+        tint: 0xffb4a2,
+        emitting: false,
+      }).setDepth(21);
+
+      this.thrustFx = this.add.particles(0, 0, 'pCircle', {
+        speedY: { min: 40, max: 110 },
+        speedX: { min: -30, max: 30 },
+        lifespan: 350,
+        scale: { start: 0.05, end: 0 },
+        alpha: { start: 0.5, end: 0 },
+        tint: 0x67e8f9,
         blendMode: 'ADD',
         emitting: false,
-      });
+      }).setDepth(11);
+
+      this.ambient = this.add.particles(0, 0, 'pMagic', {
+        x: { min: 0, max: this.width },
+        y: this.height + 20,
+        speedY: { min: -70, max: -30 },
+        lifespan: 7000,
+        scale: { start: 0.03, end: 0.06 },
+        alpha: { start: 0.35, end: 0 },
+        tint: 0xbfe6ff,
+        frequency: 420,
+        quantity: 1,
+      }).setDepth(2);
 
       this.cursors = this.input.keyboard?.createCursorKeys();
       this.leftKey = this.input.keyboard?.addKey('A');
@@ -76,7 +134,8 @@ export function createCatcherScene(Phaser, bridge) {
       this.scale.on('resize', this.layout, this);
       this.layout();
       bridge.register(this);
-      this.nextWaveAt = 250;
+      bridge.emit({ type: 'ready' });
+      this.nextWaveAt = 300;
     }
 
     moveTo(pointerX) {
@@ -84,51 +143,89 @@ export function createCatcherScene(Phaser, bridge) {
       this.platformX = clampPlatform(pointerX / width);
     }
 
+    clearBackground() {
+      for (const node of this.bgNodes) node.destroy();
+      this.bgNodes = [];
+    }
+
+    buildBackground() {
+      const { width, height } = this;
+      if (this.sky) this.sky.setDisplaySize(width, height);
+      this.bgNodes.push(fitTile(this, 'bgCloud1', 0, height * 0.06, width, height * 0.26, 3));
+      this.bgNodes.push(fitTile(this, 'bgCloud2', 0, height * 0.24, width, height * 0.22, 4));
+      this.bgNodes.push(
+        fitTile(this, 'bgHills', 0, height * 0.6, width, height * 0.24, 5).setTint(0x7fcfa8),
+      );
+    }
+
     buildPlatform() {
-      const graphics = this.make.graphics({ add: false });
-      const width = this.scale.width || 320;
+      if (this.platform) this.platform.destroy();
+      const width = this.width || 320;
       const w = CATCHER.platformWidth * width;
-      const h = 16;
-      graphics.fillStyle(0x22d3ee, 0.35);
-      graphics.fillRoundedRect(-w / 2 - 6, -h / 2 - 4, w + 12, h + 8, 12);
-      graphics.fillStyle(0x67e8f9, 1);
-      graphics.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-      graphics.fillStyle(0xffffff, 0.5);
-      graphics.fillRoundedRect(-w / 2 + 8, -h / 2 + 2, w - 16, 3, 2);
-      this.platform.removeAll(true);
-      this.platform.add(graphics);
+      const glow = this.add
+        .image(0, 6, 'pLight')
+        .setTint(P.platform)
+        .setAlpha(0.55)
+        .setScale((w * 2.2) / 512)
+        .setBlendMode('ADD');
+      const ship = this.add
+        .image(0, 0, 'ship')
+        .setDisplaySize(w, w * 0.55)
+        .setTint(P.platform);
+      const board = this.add
+        .image(0, w * 0.2, 'pLight')
+        .setTint(0xffffff)
+        .setAlpha(0.35)
+        .setScale((w * 1.4) / 512)
+        .setBlendMode('ADD');
+      this.platform = this.add.container(0, 0, [glow, ship, board]).setDepth(12);
     }
 
     layout() {
       this.width = this.scale.width;
       this.height = this.scale.height;
-      this.platformY = this.height - 34;
-      this.platform.setPosition(this.platformX * this.width, this.platformY);
+      this.platformY = this.height - 40;
+      this.clearBackground();
+      this.buildBackground();
       this.buildPlatform();
       this.clearWave();
+      if (this.platform) this.platform.setPosition(this.platformX * this.width, this.platformY);
     }
 
     createPlateNode(item) {
       const width = this.width || 320;
       const node = this.add.container(0, 0);
-      const graphics = this.make.graphics({ add: false });
       const text = this.add
         .text(0, 0, item.text, {
           fontFamily: TEXT_FONT,
-          fontSize: `${Math.round(Math.min(20, Math.max(13, width / 26)))}px`,
-          color: '#ffffff',
+          fontSize: `${Math.round(Math.min(22, Math.max(14, width / 24)))}px`,
+          color: '#17324d',
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
-      const padX = 14;
-      const padY = 9;
+      const padX = 16;
+      const padY = 10;
       const w = text.width + padX * 2;
       const h = text.height + padY * 2;
-      graphics.fillStyle(0xffffff, 0.12);
-      graphics.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
-      graphics.lineStyle(1.5, 0x67e8f9, 0.45);
-      graphics.strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
-      node.add([graphics, text]);
+
+      const glow = this.add
+        .image(0, 0, 'pLight')
+        .setTint(0xbfe6ff)
+        .setAlpha(0.4)
+        .setScale((Math.max(w, h) * 2) / 512)
+        .setBlendMode('ADD');
+
+      const graphics = this.make.graphics({ add: false });
+      graphics.fillStyle(0x1f4f6b, 0.12);
+      graphics.fillRoundedRect(-w / 2, -h / 2 + 4, w, h, h / 2);
+      graphics.fillStyle(0xffffff, 0.94);
+      graphics.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      graphics.fillStyle(0xffffff, 0.7);
+      graphics.fillRoundedRect(-w / 2 + 7, -h / 2 + 4, w - 14, h * 0.32, h * 0.16);
+      graphics.lineStyle(2, P.platform, 0.8);
+      graphics.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+
+      node.add([glow, graphics, text]);
       this.plateLayer.add(node);
       return node;
     }
@@ -151,6 +248,7 @@ export function createCatcherScene(Phaser, bridge) {
         durationMs,
         resolved: false,
         checked: false,
+        phase: Math.random() * Math.PI * 2,
       }));
       for (const item of this.wave) {
         this.plateNodes.set(item.key, this.createPlateNode(item));
@@ -162,26 +260,6 @@ export function createCatcherScene(Phaser, bridge) {
       this.wave = [];
       for (const node of this.plateNodes.values()) node.destroy();
       this.plateNodes.clear();
-    }
-
-    burst(x, y, label, good) {
-      const text = this.add
-        .text(x, y, label, {
-          fontFamily: 'sans-serif',
-          fontSize: '22px',
-          color: good ? '#34d399' : '#fb7185',
-          fontStyle: 'bold',
-        })
-        .setOrigin(0.5);
-      this.plateLayer.add(text);
-      this.tweens.add({
-        targets: text,
-        y: y - 40,
-        alpha: 0,
-        duration: 600,
-        onComplete: () => text.destroy(),
-      });
-      (good ? this.hitFx : this.missFx).explode(14, x, y);
     }
 
     emitSnapshot(type, extra = {}) {
@@ -198,11 +276,12 @@ export function createCatcherScene(Phaser, bridge) {
     loseLife(type, extra) {
       this.misses += 1;
       this.lives = Math.max(0, this.lives - 1);
-      this.cameras.main.flash(140, 239, 68, 68);
+      cameraFlash(this, 255, 120, 120, 130);
       this.emitSnapshot(type, extra);
       if (this.lives <= 0) {
         this.running = false;
         this.clearWave();
+        playSfx('lose');
         bridge.emit({
           type: 'over',
           lives: 0,
@@ -216,7 +295,18 @@ export function createCatcherScene(Phaser, bridge) {
     catchCorrect(plate) {
       this.caught += 1;
       this.score = catcherPoints(this.caught);
-      this.burst(plate.x * this.width, this.platformY - 24, `+${CATCHER.pointsPerCatch}`, true);
+      const x = plate.x * this.width;
+      const y = this.platformY - 24;
+      burst(this.hitFx, x, y, 18);
+      shockwave(this, this.fxLayer, x, y, 0x5ef2a6, { radius: 70, duration: 380 });
+      floatingText(this, this.fxLayer, x, y - 18, `+${CATCHER.pointsPerCatch}`, {
+        color: '#16a34a',
+        size: 24,
+        stroke: '#ffffff',
+        strokeThickness: 4,
+      });
+      squash(this, this.platform, { x: 1.16, y: 0.84, duration: 130 });
+      playSfx('collect');
       this.emitSnapshot('catch', {
         correct: true,
         term: this.target,
@@ -227,7 +317,10 @@ export function createCatcherScene(Phaser, bridge) {
     }
 
     catchWrong(plate) {
-      this.burst(plate.x * this.width, this.platformY - 24, '✕', false);
+      const x = plate.x * this.width;
+      burst(this.missFx, x, this.platformY - 20, 12);
+      cameraPunch(this, 0.008, 160);
+      playSfx('crash');
       this.wave = this.wave.filter((item) => item.key !== plate.key);
       const node = this.plateNodes.get(plate.key);
       if (node) {
@@ -248,9 +341,21 @@ export function createCatcherScene(Phaser, bridge) {
           this.platformX = clampPlatform(this.platformX + 1.6 * dt);
         }
       }
-      this.platform.setPosition(this.platformX * this.width, this.platformY);
 
-      this.drawBackground();
+      const dx = this.platformX - this.prevPlatformX;
+      this.prevPlatformX = this.platformX;
+      if (this.platform) {
+        this.platform.x = this.platformX * this.width;
+        this.platform.y = this.platformY;
+        const tilt = Math.max(-0.18, Math.min(0.18, dx * 9));
+        this.platform.setRotation(tilt);
+        const ambientBob = Math.sin(time * 0.004) * 3;
+        this.platform.y += ambientBob;
+        this.thrustFx.emitParticleAt(this.platform.x + (Math.random() - 0.5) * 20, this.platformY + 12);
+      }
+
+      if (this.bgNodes[0]) this.bgNodes[0].tilePositionX += delta * 0.02;
+      if (this.bgNodes[1]) this.bgNodes[1].tilePositionX += delta * 0.035;
 
       if (this.wave.length === 0 && time >= this.nextWaveAt) {
         this.spawnWave(time);
@@ -267,8 +372,8 @@ export function createCatcherScene(Phaser, bridge) {
         plate.progress = Math.min(1.05, plate.progress + delta / plate.durationMs);
 
         const atPlatform = plate.progress >= 0.88 && !plate.checked;
-        const dx = Math.abs(plate.x - this.platformX);
-        const hit = dx <= CATCHER.platformWidth / 2 + 0.09;
+        const offset = Math.abs(plate.x - this.platformX);
+        const hit = offset <= CATCHER.platformWidth / 2 + 0.09;
         if (atPlatform && hit) {
           plate.checked = true;
           plate.resolved = true;
@@ -284,6 +389,7 @@ export function createCatcherScene(Phaser, bridge) {
         const node = this.plateNodes.get(plate.key);
         if (!node) continue;
         node.setPosition(plate.x * this.width, plate.progress * this.height);
+        node.setRotation(Math.sin(plate.progress * 9 + plate.phase) * 0.08);
         node.setAlpha(plate.progress >= 1 ? 0 : 1);
       }
 
@@ -293,33 +399,10 @@ export function createCatcherScene(Phaser, bridge) {
         this.catchWrong(caughtWrong);
       } else if (missedCorrect) {
         const target = this.target;
+        playSfx('miss');
         this.clearWave();
         this.nextWaveAt = time + 500;
         this.loseLife('miss', { correct: false, term: target, text: null });
-      }
-    }
-
-    drawBackground() {
-      const width = this.width;
-      const height = this.height;
-      if (!width || !height) return;
-      const g = this.bg;
-      g.clear();
-      g.fillStyle(0x020617, 1);
-      g.fillRect(0, 0, width, height);
-      g.fillStyle(0x0f172a, 1);
-      g.fillRect(0, height * 0.25, width, height * 0.4);
-      g.fillStyle(0x1e1b4b, 1);
-      g.fillRect(0, height * 0.65, width, height * 0.35);
-
-      g.fillStyle(0x67e8f9, 0.16);
-      g.fillRect(0, this.platformY - 2, width, Math.max(40, height * 0.12));
-
-      for (let i = 0; i < 26; i += 1) {
-        const x = (i * 149) % width;
-        const y = ((i * 71) % Math.max(1, Math.round(height * 0.7))) + 6;
-        g.fillStyle(0xffffff, i % 4 === 0 ? 0.5 : 0.22);
-        g.fillCircle(x, y, i % 5 === 0 ? 1.6 : 1);
       }
     }
   };
