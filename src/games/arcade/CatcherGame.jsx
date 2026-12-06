@@ -214,6 +214,8 @@ export default function CatcherGame({ deck, onExit }) {
       accent={accent}
       onExit={onExit}
       backLabel={t('session.toGames')}
+      theme="light"
+      background="bg-gradient-to-b from-cyan-100 via-white to-pink-100"
       hud={
         <>
           <HudPill tone="cyan" theme="light">{score}</HudPill>
@@ -223,7 +225,7 @@ export default function CatcherGame({ deck, onExit }) {
       }
     >
       <div className="flex shrink-0 flex-col items-center gap-1 px-4 py-2.5">
-        <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+        <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">
           {t('arcade.catchTranslation')}
         </p>
         <div className="rounded-2xl bg-white px-6 py-2 ring-2 ring-cyan-200 shadow-lg shadow-cyan-100">

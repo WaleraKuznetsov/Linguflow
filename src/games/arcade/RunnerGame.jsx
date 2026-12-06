@@ -205,14 +205,14 @@ export default function RunnerGame({ deck, onExit }) {
     >
       <div className="flex shrink-0 flex-col items-center gap-1 px-4 py-2">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-black uppercase tracking-widest text-white/40">
+          <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600">
             {t('arcade.runnerTaskLabel')}
           </span>
-          <div className="rounded-xl bg-white/10 px-4 py-1 ring-1 ring-emerald-400/50 shadow-[0_0_18px_rgba(52,211,153,0.3)]">
-            <span className="text-lg font-black text-white sm:text-xl">{taskRu || '…'}</span>
+          <div className="rounded-xl bg-white px-4 py-1 ring-2 ring-emerald-200 shadow-md shadow-emerald-100">
+            <span className="text-lg font-black text-slate-900 sm:text-xl">{taskRu || '…'}</span>
           </div>
         </div>
-        <span className="text-[10px] font-medium text-white/35">{t('arcade.runnerHint')}</span>
+        <span className="text-[10px] font-medium text-slate-400">{t('arcade.runnerHint')}</span>
       </div>
 
       <div className="relative mx-2 mb-2 min-h-0 flex-1">
@@ -235,8 +235,9 @@ export default function RunnerGame({ deck, onExit }) {
             className={cn(
               'pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full px-4 py-1.5 text-sm font-black backdrop-blur animate-in fade-in zoom-in-95',
               toast.tone === 'good'
-                ? 'bg-emerald-500/25 text-emerald-200'
-                : 'bg-rose-500/25 text-rose-200',
+                ? 'bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200'
+                : 'bg-rose-100 text-rose-600 ring-1 ring-rose-200',
+              'shadow-lg',
             )}
           >
             {toast.text}

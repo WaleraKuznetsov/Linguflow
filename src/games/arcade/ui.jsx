@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 const THEME = {
   dark: {
     shell: 'bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950',
+    header: 'bg-gradient-to-r text-white',
     headerExtra: '',
     back: 'text-white/85 hover:bg-white/15 hover:text-white',
     title: 'text-white',
@@ -20,9 +21,10 @@ const THEME = {
   },
   light: {
     shell: 'bg-gradient-to-b from-sky-50 via-white to-emerald-50',
-    headerExtra: 'shadow-lg shadow-sky-100',
-    back: 'text-white/90 hover:bg-white/20 hover:text-white',
-    title: 'text-white',
+    header: 'bg-white/90 backdrop-blur border-b border-slate-200 shadow-sm',
+    headerExtra: '',
+    back: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+    title: 'text-slate-800',
     card: 'bg-white ring-1 ring-slate-200 shadow-2xl shadow-sky-100',
     bodyText: 'text-slate-600',
     bullet: 'text-slate-700',
@@ -55,9 +57,8 @@ export function GameShell({
     <div className={cn('flex h-[100dvh] w-full flex-col overflow-hidden', background || styles.shell)}>
       <div
         className={cn(
-          'flex shrink-0 items-center justify-between gap-2 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:px-5',
-          'bg-gradient-to-r text-white',
-          accent,
+          'relative flex shrink-0 items-center justify-between gap-2 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:px-5',
+          theme === 'light' ? styles.header : cn(styles.header, accent),
           styles.headerExtra,
         )}
       >
@@ -73,6 +74,9 @@ export function GameShell({
           {title}
         </p>
         <div className="flex min-w-[72px] shrink-0 items-center justify-end gap-2">{hud}</div>
+        {theme === 'light' && (
+          <span className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r', accent)} />
+        )}
       </div>
 
       <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
@@ -146,7 +150,7 @@ export function SoundButton({ muted, onToggle, theme = 'dark' }) {
       className={cn(
         'inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors',
         theme === 'light'
-          ? 'bg-white/25 text-white hover:bg-white/40'
+          ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           : 'bg-white/10 text-white/80 hover:bg-white/20',
       )}
     >

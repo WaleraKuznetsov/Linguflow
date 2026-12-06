@@ -154,7 +154,7 @@ export function createCatcherScene(Phaser, bridge) {
       this.bgNodes.push(fitTile(this, 'bgCloud1', 0, height * 0.06, width, height * 0.26, 3));
       this.bgNodes.push(fitTile(this, 'bgCloud2', 0, height * 0.24, width, height * 0.22, 4));
       this.bgNodes.push(
-        fitTile(this, 'bgHills', 0, height * 0.6, width, height * 0.24, 5).setTint(0x7fcfa8),
+        fitTile(this, 'bgHills', 0, height * 0.7, width, height * 0.3, 5).setTint(0x7fcfa8),
       );
     }
 
@@ -162,23 +162,33 @@ export function createCatcherScene(Phaser, bridge) {
       if (this.platform) this.platform.destroy();
       const width = this.width || 320;
       const w = CATCHER.platformWidth * width;
+      const boardH = Math.max(18, w * 0.18);
+
       const glow = this.add
-        .image(0, 6, 'pLight')
+        .image(0, 10, 'pLight')
         .setTint(P.platform)
-        .setAlpha(0.55)
-        .setScale((w * 2.2) / 512)
+        .setAlpha(0.5)
+        .setScale((w * 2.4) / 512)
         .setBlendMode('ADD');
+
+      const board = this.make.graphics({ add: false });
+      board.fillStyle(0x1f4f6b, 0.1);
+      board.fillRoundedRect(-w / 2, -boardH / 2 + 5, w, boardH, boardH / 2);
+      board.fillStyle(0xffffff, 1);
+      board.fillRoundedRect(-w / 2, -boardH / 2, w, boardH, boardH / 2);
+      board.fillStyle(P.platform, 1);
+      board.fillRoundedRect(-w / 2 + 3, -boardH / 2 + 3, w - 6, boardH * 0.5, boardH * 0.25);
+      board.fillStyle(0xffffff, 0.55);
+      board.fillRoundedRect(-w / 2 + 12, -boardH / 2 + 3, w * 0.28, 3, 2);
+      board.lineStyle(2, P.platformDark, 0.9);
+      board.strokeRoundedRect(-w / 2, -boardH / 2, w, boardH, boardH / 2);
+
       const ship = this.add
-        .image(0, 0, 'ship')
-        .setDisplaySize(w, w * 0.55)
+        .image(0, -boardH * 0.95, 'ship')
+        .setDisplaySize(w * 0.38, w * 0.38)
         .setTint(P.platform);
-      const board = this.add
-        .image(0, w * 0.2, 'pLight')
-        .setTint(0xffffff)
-        .setAlpha(0.35)
-        .setScale((w * 1.4) / 512)
-        .setBlendMode('ADD');
-      this.platform = this.add.container(0, 0, [glow, ship, board]).setDepth(12);
+
+      this.platform = this.add.container(0, 0, [glow, board, ship]).setDepth(12);
     }
 
     layout() {
