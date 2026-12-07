@@ -69,8 +69,6 @@ export function createRunnerScene(Phaser, bridge) {
         'pCircle',
         'pSmoke',
         'pTrace',
-        'uiCheck',
-        'uiCross',
       ]);
     }
 
@@ -253,56 +251,48 @@ export function createRunnerScene(Phaser, bridge) {
       const s = this.m.scale;
       const w = RUNNER.obstacleWidth * s;
       const h = RUNNER.obstacleHeight * s;
-      const isGate = item.kind === 'gate';
-      const base = isGate ? P.gate : P.wall;
-      const dark = isGate ? 0x1f9d63 : P.wallDark;
+      const chars = [...item.text].length;
+      const labelW = Math.max(120 * s, (chars * 18 + 18) * s);
+      const labelH = 36 * s;
+      const labelCenterY = -h / 2 - 34 * s - labelH / 2;
 
       const glow = this.add
         .image(0, 0, 'pLight')
-        .setTint(isGate ? P.gateGlow : P.wall)
-        .setAlpha(0.5)
+        .setTint(P.signGlow)
+        .setAlpha(0.45)
         .setScale((w * 3) / 512)
         .setBlendMode('ADD');
 
-      const graphics = this.make.graphics({ add: false });
-      graphics.fillStyle(base, 1);
-      graphics.fillRoundedRect(-w / 2, -h / 2, w, h, 10 * s);
-      graphics.fillStyle(dark, 1);
-      graphics.fillRoundedRect(-w / 2, h * 0.02, w, h * 0.48, 8 * s);
-      graphics.lineStyle(Math.max(2, 3 * s), 0xffffff, 0.85);
-      graphics.strokeRoundedRect(-w / 2, -h / 2, w, h, 10 * s);
+      const block = this.make.graphics({ add: false });
+      block.fillStyle(P.sign, 1);
+      block.fillRoundedRect(-w / 2, -h / 2, w, h, 10 * s);
+      block.fillStyle(P.signDark, 1);
+      block.fillRoundedRect(-w / 2, h * 0.02, w, h * 0.48, 8 * s);
+      block.lineStyle(Math.max(2, 3 * s), 0xffffff, 0.9);
+      block.strokeRoundedRect(-w / 2, -h / 2, w, h, 10 * s);
+      block.fillStyle(0xffffff, 0.18);
+      block.fillRoundedRect(-w / 2 + 4 * s, -h / 2 + 4 * s, w - 8 * s, h * 0.18, 6 * s);
+      block.fillStyle(P.sign, 0.35);
+      block.fillRoundedRect(-3 * s, -h / 2 - 34 * s, 6 * s, 34 * s, 3 * s);
 
-      if (isGate) {
-        graphics.fillStyle(0xffffff, 0.2);
-        graphics.fillRoundedRect(-w / 2 + 4 * s, -h / 2 + 4 * s, w - 8 * s, h * 0.22, 6 * s);
-      } else {
-        graphics.fillStyle(0xffe066, 0.92);
-        for (let i = -1; i < 3; i += 1) {
-          graphics.fillRect(-w / 2 + i * w * 0.34, -h * 0.16, w * 0.12, h * 0.52);
-        }
-      }
+      const labelBg = this.make.graphics({ add: false });
+      labelBg.fillStyle(0xffffff, 0.97);
+      labelBg.fillRoundedRect(-labelW / 2, labelCenterY - labelH / 2, labelW, labelH, 10 * s);
+      labelBg.lineStyle(Math.max(2, 2.5 * s), P.sign, 0.95);
+      labelBg.strokeRoundedRect(-labelW / 2, labelCenterY - labelH / 2, labelW, labelH, 10 * s);
 
-      graphics.fillStyle(0xffffff, 0.92);
-      graphics.fillCircle(0, -h * 0.3, w * 0.22);
-
-      const icon = this.add
-        .image(0, -h * 0.3, isGate ? 'uiCheck' : 'uiCross')
-        .setDisplaySize(w * 0.26, w * 0.26);
-
-      const chars = [...item.text].length;
-      const size = Math.max(12, Math.min(h * 0.4, (w * 0.82) / Math.max(1, chars * 0.9)));
+      const size = Math.min(labelH * 0.62, (labelW * 0.84) / Math.max(1, chars));
       const label = this.add
-        .text(0, h * 0.1, item.text, {
+        .text(0, labelCenterY, item.text, {
           fontFamily: TEXT_FONT,
           fontSize: `${Math.round(size)}px`,
-          color: '#ffffff',
+          color: '#17324d',
           fontStyle: 'bold',
-          stroke: '#17324d',
-          strokeThickness: Math.max(2, 3 * s),
+          align: 'center',
         })
         .setOrigin(0.5);
 
-      const container = this.add.container(0, 0, [glow, graphics, icon, label]).setDepth(12);
+      const container = this.add.container(0, 0, [glow, block, labelBg, label]).setDepth(12);
       return container;
     }
 

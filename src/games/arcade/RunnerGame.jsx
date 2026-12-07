@@ -152,6 +152,7 @@ export default function RunnerGame({ deck, onExit }) {
           theme="light"
           bullets={[
             t('arcade.runnerBulletTask'),
+            t('arcade.runnerBulletJump'),
             t('arcade.runnerBulletGate'),
             t('arcade.runnerBulletWall'),
             t('arcade.runnerBulletLives', { count: RUNNER.lives }),
@@ -208,8 +209,8 @@ export default function RunnerGame({ deck, onExit }) {
           <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600">
             {t('arcade.runnerTaskLabel')}
           </span>
-          <div className="rounded-xl bg-white px-4 py-1 ring-2 ring-emerald-200 shadow-md shadow-emerald-100">
-            <span className="text-lg font-black text-slate-900 sm:text-xl">{taskRu || '…'}</span>
+          <div className="rounded-xl bg-white px-4 py-1.5 ring-2 ring-emerald-200 shadow-md shadow-emerald-100">
+            <span className="text-xl font-black text-slate-900 sm:text-2xl">{taskRu || '…'}</span>
           </div>
         </div>
         <span className="text-[10px] font-medium text-slate-400">{t('arcade.runnerHint')}</span>
