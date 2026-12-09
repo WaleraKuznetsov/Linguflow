@@ -165,6 +165,7 @@ export function StartScreen({
   title,
   text,
   bullets,
+  extra,
   onStart,
   onExit,
   startLabel,
@@ -193,6 +194,7 @@ export function StartScreen({
               ))}
             </ul>
           )}
+          {extra && <div className="mb-6">{extra}</div>}
           <div className="flex flex-col gap-2.5">
             <Button
               onClick={onStart}

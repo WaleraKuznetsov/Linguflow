@@ -22,6 +22,7 @@ import {
   Star,
   Sword,
   Target,
+  TrainFront,
   Timer,
   Trophy,
   Zap,
@@ -40,6 +41,7 @@ import { canPlayAsteroid } from '@/lib/games/asteroid';
 import { canPlayRunner } from '@/lib/games/runner';
 import { canPlayNinja } from '@/lib/games/ninja';
 import { canPlayRace } from '@/lib/games/race';
+import { canPlaySurfer } from '@/lib/games/surfer';
 import { canPlaySorting } from '@/lib/games/sorting';
 
 const ICONS = {
@@ -59,6 +61,7 @@ const ICONS = {
   Footprints,
   Sword,
   Rocket,
+  TrainFront,
   Kanban,
 };
 
@@ -109,6 +112,7 @@ export default function GameHub({
       runner: canPlayRunner(terms),
       ninja: canPlayNinja(terms),
       race: canPlayRace(terms),
+      surfer: canPlaySurfer(terms),
     }),
     [terms],
   );

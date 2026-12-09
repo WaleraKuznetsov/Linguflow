@@ -101,6 +101,25 @@ export const ARCADE_GAMES = [
     skillsZh: ['车道', '反应', '超车'],
     kind: 'arcade',
   },
+  {
+    id: 'surfer',
+    title: 'Слово-экспресс',
+    titleZh: '词语快车',
+    subtitle: 'Беги по рельсам',
+    subtitleZh: '沿轨道奔跑',
+    icon: 'TrainFront',
+    accent: 'from-amber-500 via-rose-600 to-indigo-700',
+    description:
+      'Псевдо-3D забег по рельсам: собирай плитки с верным переводом, перепрыгивай барьеры и объезжай составы. Направление выбираешь ты.',
+    descriptionZh:
+      '伪3D铁路跑酷：收集正确译文方块，跳过高台并绕开列车。翻译方向由你选择。',
+    chineseNote:
+      'Скорость + лексика: решение о переводе принимаете на бегу, под давлением времени.',
+    noteZh: '速度加词汇：在奔跑中快速判断译文，在时间压力下训练识别。',
+    skills: ['полосы', 'прыжки', 'лексика'],
+    skillsZh: ['车道', '跳跃', '词汇'],
+    kind: 'arcade',
+  },
 ];
 
 export const GAMES = [

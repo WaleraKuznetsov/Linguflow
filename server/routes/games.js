@@ -23,6 +23,7 @@ const GAME_TYPES = new Set([
   'runner',
   'ninja',
   'race',
+  'surfer',
   'diagnostic',
 ]);
 

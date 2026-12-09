@@ -20,6 +20,7 @@ import AsteroidGame from './arcade/AsteroidGame';
 import RunnerGame from './arcade/RunnerGame';
 import NinjaGame from './arcade/NinjaGame';
 import RaceGame from './arcade/RaceGame';
+import SurferGame from './arcade/SurferGame';
 import SortingGame from './SortingGame';
 
 const COMPONENTS = {
@@ -40,6 +41,7 @@ const COMPONENTS = {
   runner: RunnerGame,
   ninja: NinjaGame,
   race: RaceGame,
+  surfer: SurferGame,
   sorting: SortingGame,
 };
 

@@ -108,6 +108,44 @@ export function ensureShipTexture(scene, key, size = 128) {
   return key;
 }
 
+// Силуэт города для горизонта: дома со светящимися окнами.
+export function ensureSkylineTexture(scene, key, options = {}) {
+  const {
+    width = 1024,
+    height = 200,
+    color = '#322659',
+    windowColor = '#ffe9a8',
+    litChance = 0.4,
+  } = options;
+  if (scene.textures.exists(key)) return key;
+  const texture = scene.textures.createCanvas(key, width, height);
+  const ctx = texture.getContext();
+  ctx.clearRect(0, 0, width, height);
+  let x = -12;
+  while (x < width + 12) {
+    const bw = 30 + Math.random() * 54;
+    const bh = height * (0.26 + Math.random() * 0.68);
+    const top = height - bh;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, top, bw - 6, bh);
+    if (Math.random() < 0.3) ctx.fillRect(x + bw * 0.4, top - 15, 4, 15);
+    ctx.fillStyle = windowColor;
+    const cols = Math.max(1, Math.floor((bw - 16) / 13));
+    const rows = Math.max(1, Math.floor((bh - 14) / 17));
+    for (let cx = 0; cx < cols; cx += 1) {
+      for (let cy = 0; cy < rows; cy += 1) {
+        if (Math.random() > litChance) continue;
+        ctx.globalAlpha = 0.3 + Math.random() * 0.55;
+        ctx.fillRect(x + 9 + cx * 13, top + 9 + cy * 17, 5, 8);
+      }
+    }
+    ctx.globalAlpha = 1;
+    x += bw;
+  }
+  texture.refresh();
+  return key;
+}
+
 // Векторный астероид: неровный корпус, кратеры и блик.
 export function ensureMeteorTexture(scene, key, size = 96) {
   if (scene.textures.exists(key)) return key;

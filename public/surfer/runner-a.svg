@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 260" width="200" height="260">
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- legs -->
+    <path d="M84 182 C78 200 70 212 66 228" fill="none" stroke="#1e293b" stroke-width="18"/>
+    <path d="M118 182 C122 204 124 220 126 238" fill="none" stroke="#1e293b" stroke-width="18"/>
+    <ellipse cx="62" cy="238" rx="15" ry="8" transform="rotate(-18 62 238)" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.5"/>
+    <ellipse cx="128" cy="248" rx="15" ry="8" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.5"/>
+    <!-- arms -->
+    <path d="M66 108 C58 124 54 138 52 154" fill="none" stroke="#f59e0b" stroke-width="15" stroke-linecap="round"/>
+    <path d="M134 108 C142 124 146 138 148 154" fill="none" stroke="#f59e0b" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="51" cy="160" r="7.5" fill="#fcd34d" stroke="#3f1d05" stroke-width="2.5"/>
+    <circle cx="149" cy="160" r="7.5" fill="#fcd34d" stroke="#3f1d05" stroke-width="2.5"/>
+    <!-- torso -->
+    <path d="M72 104 C72 98 84 92 100 92 C116 92 128 98 128 104 L131 176 C131 184 118 190 100 190 C82 190 69 184 69 176 Z" fill="#f59e0b" stroke="#3f1d05" stroke-width="3"/>
+    <path d="M72 168 C80 178 120 178 128 168 L131 176 C131 184 118 190 100 190 C82 190 69 184 69 176 Z" fill="rgba(0,0,0,0.10)"/>
+    <!-- backpack -->
+    <rect x="90" y="98" width="20" height="10" rx="5" fill="#155e75" stroke="#082f49" stroke-width="2.5"/>
+    <rect x="70" y="138" width="8" height="26" rx="4" fill="#155e75" stroke="#082f49" stroke-width="2"/>
+    <rect x="122" y="138" width="8" height="26" rx="4" fill="#155e75" stroke="#082f49" stroke-width="2"/>
+    <rect x="74" y="106" width="52" height="74" rx="14" fill="#0e7490" stroke="#082f49" stroke-width="3"/>
+    <rect x="80" y="118" width="40" height="10" rx="5" fill="#67e8f9" opacity="0.25"/>
+    <rect x="82" y="120" width="36" height="6" rx="3" fill="#67e8f9"/>
+    <rect x="82" y="146" width="36" height="24" rx="8" fill="#155e75" stroke="#082f49" stroke-width="2.5"/>
+    <line x1="100" y1="132" x2="100" y2="146" stroke="#082f49" stroke-width="2.5"/>
+    <!-- hood -->
+    <path d="M100 22 C124 22 140 40 140 68 C140 92 126 106 100 106 C74 106 60 92 60 68 C60 40 76 22 100 22 Z" fill="#f59e0b" stroke="#3f1d05" stroke-width="3"/>
+    <path d="M100 34 C116 34 128 46 128 66 C128 84 116 94 100 94 C84 94 72 84 72 66 C72 46 84 34 100 34 Z" fill="rgba(0,0,0,0.07)"/>
+    <path d="M70 50 C72 38 82 30 92 28 C80 36 74 44 72 58 Z" fill="rgba(255,255,255,0.22)"/>
+    <path d="M78 92 C84 98 116 98 122 92" fill="none" stroke="#d97706" stroke-width="3"/>
+  </g>
+</svg>
