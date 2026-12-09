@@ -20,6 +20,7 @@ import {
   catcherFallMs,
   buildCatcherRound,
   clampPlatform,
+  platformWidthFor,
   platformHits,
   catcherPoints,
 } from '../src/lib/games/catcher.js';
@@ -145,6 +146,13 @@ test('catcher difficulty, platform and scoring', () => {
   assert.equal(canPlayCatcher(TERMS), true);
   assert.equal(catcherTerms([{ id: 1, ru: 'a', zh: '' }]).length, 0);
   assert.equal(buildCatcherRound(TERMS.slice(0, 3), { seed: 1 }), null);
+});
+
+test('catcher platform width is capped on wide screens', () => {
+  assert.equal(platformWidthFor(400), CATCHER.platformWidth);
+  assert.ok(platformWidthFor(1600) < CATCHER.platformWidth);
+  assert.ok(Math.abs(platformWidthFor(1600) * 1600 - CATCHER.platformMaxPx) < 1e-9);
+  assert.equal(platformWidthFor(0), CATCHER.platformWidth);
 });
 
 test('asteroid round has 4 buttons with one correct', () => {

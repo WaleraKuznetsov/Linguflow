@@ -5,6 +5,7 @@ import {
   catcherFallMs,
   catcherPoints,
   clampPlatform,
+  platformWidthFor,
 } from '@/lib/games/catcher';
 import { loadImages } from '../visuals/assets';
 import { PALETTES } from '../visuals/palette';
@@ -41,7 +42,7 @@ export function createCatcherScene(Phaser, bridge) {
         'bgCloud1',
         'bgCloud2',
         'bgHills',
-        'ship',
+        'robotIdle',
         'pLight',
         'pStar',
         'pCircle',
@@ -64,6 +65,7 @@ export function createCatcherScene(Phaser, bridge) {
       this.score = 0;
       this.platformX = 0.5;
       this.prevPlatformX = 0.5;
+      this.platformFrac = CATCHER.platformWidth;
       this.wave = [];
       this.plateNodes = new Map();
       this.running = true;
@@ -140,7 +142,7 @@ export function createCatcherScene(Phaser, bridge) {
 
     moveTo(pointerX) {
       const width = this.scale.width || 1;
-      this.platformX = clampPlatform(pointerX / width);
+      this.platformX = clampPlatform(pointerX / width, this.platformFrac);
     }
 
     clearBackground() {
@@ -161,34 +163,46 @@ export function createCatcherScene(Phaser, bridge) {
     buildPlatform() {
       if (this.platform) this.platform.destroy();
       const width = this.width || 320;
-      const w = CATCHER.platformWidth * width;
-      const boardH = Math.max(18, w * 0.18);
+      this.platformFrac = platformWidthFor(width);
+      const w = this.platformFrac * width;
+      const boardH = Math.max(16, Math.min(30, w * 0.17));
 
       const glow = this.add
-        .image(0, 10, 'pLight')
+        .image(0, 14, 'pLight')
         .setTint(P.platform)
         .setAlpha(0.5)
-        .setScale((w * 2.4) / 512)
+        .setScale((w * 2.2) / 512)
         .setBlendMode('ADD');
 
       const board = this.make.graphics({ add: false });
-      board.fillStyle(0x1f4f6b, 0.1);
-      board.fillRoundedRect(-w / 2, -boardH / 2 + 5, w, boardH, boardH / 2);
-      board.fillStyle(0xffffff, 1);
-      board.fillRoundedRect(-w / 2, -boardH / 2, w, boardH, boardH / 2);
+      board.fillStyle(0x1f4f6b, 0.12);
+      board.fillEllipse(0, boardH * 1.25, w * 0.85, boardH * 0.55);
+      board.fillStyle(P.platformDark, 1);
+      board.fillRoundedRect(-w * 0.36, boardH * 0.25, w * 0.17, boardH * 0.6, 4);
+      board.fillRoundedRect(w * 0.19, boardH * 0.25, w * 0.17, boardH * 0.6, 4);
+      board.fillStyle(P.platformDark, 1);
+      board.fillRoundedRect(-w / 2, -boardH / 2 + 4, w, boardH, boardH / 2);
       board.fillStyle(P.platform, 1);
-      board.fillRoundedRect(-w / 2 + 3, -boardH / 2 + 3, w - 6, boardH * 0.5, boardH * 0.25);
-      board.fillStyle(0xffffff, 0.55);
-      board.fillRoundedRect(-w / 2 + 12, -boardH / 2 + 3, w * 0.28, 3, 2);
+      board.fillRoundedRect(-w / 2, -boardH / 2, w, boardH * 0.82, boardH * 0.41);
+      board.fillStyle(0xffffff, 0.5);
+      board.fillRoundedRect(
+        -w / 2 + w * 0.07,
+        -boardH / 2 + 3,
+        w * 0.3,
+        boardH * 0.2,
+        boardH * 0.1,
+      );
       board.lineStyle(2, P.platformDark, 0.9);
-      board.strokeRoundedRect(-w / 2, -boardH / 2, w, boardH, boardH / 2);
+      board.strokeRoundedRect(-w / 2, -boardH / 2, w, boardH * 0.82, boardH * 0.41);
 
-      const ship = this.add
-        .image(0, -boardH * 0.95, 'ship')
-        .setDisplaySize(w * 0.38, w * 0.38)
-        .setTint(P.platform);
+      const source = this.textures.get('robotIdle').getSourceImage();
+      const robotH = boardH * 2;
+      const robotW = (robotH * source.width) / source.height;
+      const robot = this.add
+        .image(0, -boardH * 0.4 - robotH / 2, 'robotIdle')
+        .setDisplaySize(robotW, robotH);
 
-      this.platform = this.add.container(0, 0, [glow, board, ship]).setDepth(12);
+      this.platform = this.add.container(0, 0, [glow, board, robot]).setDepth(12);
     }
 
     layout() {
@@ -346,9 +360,9 @@ export function createCatcherScene(Phaser, bridge) {
 
       if (this.cursors) {
         if (this.cursors.left?.isDown || this.leftKey?.isDown) {
-          this.platformX = clampPlatform(this.platformX - 1.6 * dt);
+          this.platformX = clampPlatform(this.platformX - 1.6 * dt, this.platformFrac);
         } else if (this.cursors.right?.isDown || this.rightKey?.isDown) {
-          this.platformX = clampPlatform(this.platformX + 1.6 * dt);
+          this.platformX = clampPlatform(this.platformX + 1.6 * dt, this.platformFrac);
         }
       }
 
@@ -383,7 +397,7 @@ export function createCatcherScene(Phaser, bridge) {
 
         const atPlatform = plate.progress >= 0.88 && !plate.checked;
         const offset = Math.abs(plate.x - this.platformX);
-        const hit = offset <= CATCHER.platformWidth / 2 + 0.09;
+        const hit = offset <= this.platformFrac / 2 + 0.09;
         if (atPlatform && hit) {
           plate.checked = true;
           plate.resolved = true;

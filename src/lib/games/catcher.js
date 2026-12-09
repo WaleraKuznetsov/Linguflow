@@ -11,6 +11,9 @@ export const CATCHER = {
   options: 3,
   platformSpeed: 0.9,
   platformWidth: 0.26,
+  // На широких экранах доля от ширины даёт слишком большую платформу,
+  // поэтому ширина дополнительно ограничивается в пикселях.
+  platformMaxPx: 200,
 };
 
 export function catcherTerms(terms) {
@@ -57,6 +60,11 @@ export function buildCatcherRound(terms, { seed } = {}) {
 export function clampPlatform(x, width = CATCHER.platformWidth) {
   const value = Number(x) || 0;
   return Math.min(1 - width / 2, Math.max(width / 2, value));
+}
+
+export function platformWidthFor(width) {
+  const safe = Math.max(1, Number(width) || 1);
+  return Math.min(CATCHER.platformWidth, CATCHER.platformMaxPx / safe);
 }
 
 export function platformHits(platformX, platformWidth, wordX, wordWidth) {
