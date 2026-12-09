@@ -1,8 +1,24 @@
+const MANIFEST_URL = '/audio/terms/manifest.json';
+let manifestPromise = null;
+
+function loadManifest() {
+  if (!manifestPromise) {
+    manifestPromise = fetch(MANIFEST_URL)
+      .then((response) => (response.ok ? response.json() : {}))
+      .catch(() => ({}));
+  }
+  return manifestPromise;
+}
+
+export function normalizeTermWord(word) {
+  return String(word || '').trim().toLowerCase().replace(/ё/g, 'е');
+}
+
 export function speechSupported() {
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
 }
 
-export function playTermAudio(term) {
+export async function playTermAudio(term) {
   if (!term) return false;
   if (term.audio_url) {
     try {
@@ -10,7 +26,18 @@ export function playTermAudio(term) {
       audio.play().catch(() => {});
       return true;
     } catch {
-      // fallback ниже
+      // ignore
+    }
+  }
+  const manifest = await loadManifest();
+  const file = manifest[normalizeTermWord(term.ru)];
+  if (file) {
+    try {
+      const audio = new Audio(`/audio/terms/${file}`);
+      audio.play().catch(() => {});
+      return true;
+    } catch {
+      // ignore
     }
   }
   return speakRussian(term.ru);

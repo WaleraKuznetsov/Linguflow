@@ -2,16 +2,14 @@ import { useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/context/LanguageContext';
-import { playTermAudio, speechSupported } from '@/lib/speech';
+import { playTermAudio } from '@/lib/speech';
 
 export default function AudioButton({ term, label, className = '' }) {
   const { t } = useLanguage();
   const [playing, setPlaying] = useState(false);
 
-  if (!speechSupported()) return null;
-
-  const play = () => {
-    const ok = playTermAudio(term);
+  const play = async () => {
+    const ok = await playTermAudio(term);
     if (!ok) return;
     setPlaying(true);
     window.setTimeout(() => setPlaying(false), 1000);
