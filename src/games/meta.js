@@ -67,6 +67,40 @@ export const ARCADE_GAMES = [
     skillsZh: ['跳跃', '速度', '三条命'],
     kind: 'arcade',
   },
+  {
+    id: 'ninja',
+    title: 'Слово-ниндзя',
+    titleZh: '词语忍者',
+    subtitle: 'Режь перевод',
+    subtitleZh: '切中译文',
+    icon: 'Sword',
+    accent: 'from-indigo-500 via-violet-600 to-purple-700',
+    description:
+      'Сферы с переводами летят вверх. Разрубай свайпом ту, что совпадает с русским словом. В конце каждого уровня — босс-баг!',
+    descriptionZh: '译球不断飞起，滑动切开与俄语单词相符的球。每关末尾还有病毒 Boss！',
+    chineseNote: 'Жест + лексика: быстрые срезы тренируют мгновенное узнавание перевода.',
+    noteZh: '手势加词汇：快速切词训练瞬间识别译文。',
+    skills: ['свайпы', 'лексика', 'босс'],
+    skillsZh: ['滑动', '词汇', 'Boss'],
+    kind: 'arcade',
+  },
+  {
+    id: 'race',
+    title: 'Нитро-рейс',
+    titleZh: '氮气竞速',
+    subtitle: 'Гонка до финиша',
+    subtitleZh: '竞速到终点',
+    icon: 'Rocket',
+    accent: 'from-sky-500 via-blue-600 to-indigo-700',
+    description:
+      'Космическая гонка по трём полосам: въезжай в ворота с верным переводом, жми нитро и обгоняй ботов до финиша.',
+    descriptionZh: '三车道太空竞速：驶入正确译文的闸门，开启氮气，在终点前超越对手。',
+    chineseNote: 'Скорость + лексика: узнавание перевода происходит под давлением времени.',
+    noteZh: '速度加词汇：在时间压力下识别译文。',
+    skills: ['полосы', 'реакция', 'обгоны'],
+    skillsZh: ['车道', '反应', '超车'],
+    kind: 'arcade',
+  },
 ];
 
 export const GAMES = [

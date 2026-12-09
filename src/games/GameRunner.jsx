@@ -18,6 +18,8 @@ import MatchMadnessGame from './arcade/MatchMadnessGame';
 import CatcherGame from './arcade/CatcherGame';
 import AsteroidGame from './arcade/AsteroidGame';
 import RunnerGame from './arcade/RunnerGame';
+import NinjaGame from './arcade/NinjaGame';
+import RaceGame from './arcade/RaceGame';
 import SortingGame from './SortingGame';
 
 const COMPONENTS = {
@@ -36,6 +38,8 @@ const COMPONENTS = {
   catcher: CatcherGame,
   asteroid: AsteroidGame,
   runner: RunnerGame,
+  ninja: NinjaGame,
+  race: RaceGame,
   sorting: SortingGame,
 };
 

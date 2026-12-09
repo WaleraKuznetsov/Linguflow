@@ -118,6 +118,10 @@ export function playSfx(name) {
     case 'laser':
       tone({ freq: 1100, to: 220, type: 'sawtooth', duration: 0.16, gain: 0.05 });
       break;
+    case 'slice':
+      noise({ duration: 0.07, gain: 0.028, filter: 2800 });
+      tone({ freq: 1300, to: 320, type: 'sawtooth', duration: 0.09, gain: 0.03 });
+      break;
     case 'explosion':
       noise({ duration: 0.4, gain: 0.09, filter: 700 });
       tone({ freq: 90, to: 40, type: 'sine', duration: 0.4, gain: 0.07 });

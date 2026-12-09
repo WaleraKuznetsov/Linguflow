@@ -21,6 +21,8 @@ const GAME_TYPES = new Set([
   'catcher',
   'asteroid',
   'runner',
+  'ninja',
+  'race',
   'diagnostic',
 ]);
 

@@ -16,9 +16,11 @@ import {
   ListOrdered,
   Orbit,
   Play,
+  Rocket,
   Sparkles,
   SpellCheck,
   Star,
+  Sword,
   Target,
   Timer,
   Trophy,
@@ -36,6 +38,8 @@ import { canPlayMatch } from '@/lib/games/matchMadness';
 import { canPlayCatcher } from '@/lib/games/catcher';
 import { canPlayAsteroid } from '@/lib/games/asteroid';
 import { canPlayRunner } from '@/lib/games/runner';
+import { canPlayNinja } from '@/lib/games/ninja';
+import { canPlayRace } from '@/lib/games/race';
 import { canPlaySorting } from '@/lib/games/sorting';
 
 const ICONS = {
@@ -53,6 +57,8 @@ const ICONS = {
   Gamepad2,
   Orbit,
   Footprints,
+  Sword,
+  Rocket,
   Kanban,
 };
 
@@ -101,6 +107,8 @@ export default function GameHub({
       catcher: canPlayCatcher(terms),
       asteroid: canPlayAsteroid(terms),
       runner: canPlayRunner(terms),
+      ninja: canPlayNinja(terms),
+      race: canPlayRace(terms),
     }),
     [terms],
   );
